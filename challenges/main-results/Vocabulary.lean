@@ -11,6 +11,8 @@ public import Vocabulary.Holder
 public import Vocabulary.Elliptic
 public import Vocabulary.Div
 public import Vocabulary.Nondiv
+public import Vocabulary.Graph
+public import Vocabulary.DirichletExterior
 
 /-!
 # Vocabulary: the headline theorems (divergence and nondivergence form)
@@ -23,6 +25,8 @@ of the library files
 * `BasicElliptic/Defs/Elliptic.lean`
 * `BasicElliptic/Defs/Div.lean`
 * `BasicElliptic/Defs/Nondiv.lean`
+* `BasicElliptic/Defs/Graph.lean`
+* `BasicElliptic/Harmonic/DirichletExterior.lean` (the exterior sphere condition only)
 
 Each part keeps the library's names, definitions and order, with the theorems dropped, and
 keeps its `open` commands inside its own section. The vocabulary is split along the library's module

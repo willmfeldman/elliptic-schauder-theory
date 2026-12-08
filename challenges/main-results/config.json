@@ -17,7 +17,13 @@
     "BasicElliptic.challenge_schauder_halfBall_conormal",
     "BasicElliptic.challenge_schauder_halfBall_dirichlet",
     "BasicElliptic.challenge_holderOnWith_of_campanato",
-    "BasicElliptic.challenge_contDiffHolderOn_two_of_polyApprox"
+    "BasicElliptic.challenge_contDiffHolderOn_two_of_polyApprox",
+    "BasicElliptic.challenge_c1Holder_halfBall_dirichlet",
+    "BasicElliptic.challenge_c1Holder_halfBall_dirichlet_estimate",
+    "BasicElliptic.challenge_c1Holder_graph_dirichlet",
+    "BasicElliptic.challenge_isDirichletSolOn_of_strong",
+    "BasicElliptic.challenge_harmonic_c1Holder_graph",
+    "BasicElliptic.challenge_harmonic_dirichlet_graph"
   ],
   "permitted_axioms": [
     "propext",

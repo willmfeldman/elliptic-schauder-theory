@@ -19,7 +19,10 @@ project:
     Lean 4 formalization of linear elliptic Schauder theory: Hölder spaces on
     sets and Campanato's characterization; interior and flat-boundary C^{1,α}
     and C^{2,α} regularity in divergence form (conormal) and nondivergence form
-    (conormal-compatible and Dirichlet); and the quasilinear conormal problem.
+    (conormal-compatible and Dirichlet); the quasilinear conormal problem; divergence-form
+    Dirichlet C^{1,α} regularity on flat boundaries; and boundary C^{1,α} regularity for
+    harmonic functions above C^{1,α} graphs, with the Dirichlet problem under a uniform
+    exterior sphere condition.
 
 dependencies:
   - name: "mathlib"
@@ -225,6 +228,85 @@ targets:
     challenge: challenges/main-results
     challenge_theorems:
       - BasicElliptic.challenge_contDiffHolderOn_two_of_polyApprox
+
+  - id: div-dirichlet-c1alpha
+    kind: headline-theorem
+    expected_axioms: [propext, Quot.sound, Classical.choice]
+    title: "Dirichlet flat-boundary C^{1,α} regularity and scaled estimate, divergence form"
+    source: "Giaquinta–Martinazzi; D. Gilbarg, N. S. Trudinger, Elliptic Partial Differential Equations of Second Order, Springer, 2001, Theorem 8.33 (in the C¹-weak setting)"
+    module: BasicElliptic.Div.Dirichlet.Main
+    declaration: BasicElliptic.Div.contDiffHolderOn_one_halfBall_of_isDirichletSolution
+    related_declarations:
+      - BasicElliptic.Div.c1Holder_halfBall_dirichlet_estimate
+    informal: >
+      A Dirichlet weak solution w ∈ C¹ of -div(a∇w - G) = f on a closed half ball (w = g on the flat
+      part, tests vanishing there), with a uniformly elliptic (not necessarily symmetric) and C^α,
+      G ∈ C^α, f bounded and g ∈ C^{1,α}, is C^{1,α} on the half ball of half the radius, with a
+      scaled estimate at an arbitrary centre. The result is a priori: w is assumed C¹ up to the
+      boundary.
+    challenge: challenges/main-results
+    challenge_theorems:
+      - BasicElliptic.challenge_c1Holder_halfBall_dirichlet
+      - BasicElliptic.challenge_c1Holder_halfBall_dirichlet_estimate
+
+  - id: div-graph-dirichlet-c1alpha
+    kind: headline-theorem
+    expected_axioms: [propext, Quot.sound, Classical.choice]
+    title: "Dirichlet C^{1,α} regularity and scaled estimate up to a C^{1,α} graph portion, divergence form"
+    source: "D. Gilbarg, N. S. Trudinger, Elliptic Partial Differential Equations of Second Order, Springer, 2001, Corollary 8.36 (shape; in the C¹-weak setting), by boundary flattening"
+    module: BasicElliptic.Div.Graph.Main
+    declaration: BasicElliptic.Div.c1Holder_graph_dirichlet
+    informal: >
+      A Dirichlet weak solution w ∈ C¹ of -div(a∇w - G) = f on the region above a C^{1,α} graph
+      inside a ball (w = g on the graph), continuous up to the sphere, with a uniformly elliptic (not
+      necessarily symmetric) and C^α, G ∈ C^α, f bounded and g ∈ C^{1,α}, has an α-Hölder gradient
+      on the half-radius region, with a scaled estimate whose constant depends only on the
+      dimension, α, the ellipticity and Hölder bounds of a, and the slope and scaled Hölder
+      seminorm of the graph. The result is a priori: w is assumed C¹ up to the graph.
+    challenge: challenges/main-results
+    challenge_theorems:
+      - BasicElliptic.challenge_c1Holder_graph_dirichlet
+
+  - id: div-dirichlet-strong-weak
+    kind: headline-theorem
+    expected_axioms: [propext, Quot.sound, Classical.choice]
+    title: "Strong-to-weak bridge for the Dirichlet problem, flat and C^{1} graph boundaries"
+    source: "Standard argument: integration by parts on the half ball, and above a C¹ graph (divergence theorem with the graph's null measure); formalized here for the Dirichlet weak formulation"
+    module: BasicElliptic.Div.Dirichlet.StrongToWeak
+    declaration: BasicElliptic.Div.isDirichletSolOn_of_strong
+    related_declarations:
+      - BasicElliptic.Div.isGraphDirichletSolOn_of_strong
+      - BasicElliptic.Div.isGraphDirichletSolOn_one_of_harmonic
+    informal: >
+      A pointwise strong solution w ∈ C¹ ∩ C² of -div(a∇w - G) = f with w = g on the flat part of a
+      closed half ball is a Dirichlet weak solution; the same holds above a C¹ graph (and, for the
+      harmonic case a = 1, G = 0, f = 0, for a harmonic function C¹ up to the graph).
+    challenge: challenges/main-results
+    challenge_theorems:
+      - BasicElliptic.challenge_isDirichletSolOn_of_strong
+
+  - id: harmonic-graph-c1alpha
+    kind: headline-theorem
+    expected_axioms: [propext, Quot.sound, Classical.choice]
+    title: "Boundary C^{1,α} regularity for harmonic functions above a C^{1,α} graph, and the Dirichlet problem"
+    source: "D. Gilbarg, N. S. Trudinger, Elliptic Partial Differential Equations of Second Order, Springer, 2001, Section 2.8 and Corollary 8.36; L. Caffarelli, X. Cabré, Fully Nonlinear Elliptic Equations, AMS, 1995"
+    module: BasicElliptic.Harmonic.Graph.Main
+    declaration: BasicElliptic.Graph.harmonic_c1Holder_graph
+    related_declarations:
+      - BasicElliptic.Graph.harmonic_dirichlet_graph
+      - BasicElliptic.exists_harmonic_of_uniformExteriorSphere
+    informal: >
+      A function continuous up to a C^{1,α} graph portion of the boundary, harmonic above the graph
+      and equal to C^{1,α} data on the graph, has an α-Hölder derivative up to the graph on the
+      half-radius portion, with a scaled estimate whose constant depends only on the dimension, α
+      and bounds on the graph's slope and Hölder seminorm. For a bounded open set with a uniform
+      exterior sphere and Lipschitz data, the Perron solution of the Dirichlet problem (also
+      provided separately as exists_harmonic_of_uniformExteriorSphere) has this regularity at every
+      graph portion of the boundary where the data is C^{1,α}.
+    challenge: challenges/main-results
+    challenge_theorems:
+      - BasicElliptic.challenge_harmonic_c1Holder_graph
+      - BasicElliptic.challenge_harmonic_dirichlet_graph
 
 comparator:
   external_challenges:

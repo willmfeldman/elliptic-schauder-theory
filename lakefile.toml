@@ -1,6 +1,6 @@
 name = "basic_elliptic_theory"
-version = "0.2.1"
-description = "Basic elliptic theory: Hölder spaces and interior and flat-boundary Schauder theory (divergence and nondivergence form)"
+version = "0.3.0"
+description = "Basic elliptic theory: Hölder spaces, interior and flat-boundary Schauder theory (divergence and nondivergence form), and C^{1,α} regularity up to C^{1,α} graph boundaries"
 keywords = ["math"]
 defaultTargets = ["BasicElliptic"]
 preferReleaseBuild = true

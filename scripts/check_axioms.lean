@@ -8,13 +8,14 @@ module
 import BasicElliptic
 
 /-!
-# Axiom check for the 16 headline theorems and the third-order estimate (release gate)
+# Axiom check for the headline theorems and the third-order estimate (release gate)
 
 Checked with `lake env lean scripts/check_axioms.lean` (CI). Each `#guard_msgs` fails the
 elaboration unless `#print axioms` reports exactly `propext`, `Classical.choice` and
 `Quot.sound` (in particular no `sorryAx` and no extra axiom); whitespace is compared laxly
 because the message is line-wrapped by the pretty printer. The list is the README headline
-table, followed by the uniform third-order estimate (README, "Further result");
+table, followed by the uniform third-order estimate (README, "Further result") and the Dirichlet
+and graph-boundary results (README, "Dirichlet problems and `C^{1,α}` graph boundaries");
 `formalization.yaml` lists the same names and `scripts/check-formalization-manifest.rb` checks
 them independently.
 -/
@@ -137,3 +138,66 @@ info: 'BasicElliptic.contDiffHolderOn_two_of_polyApprox'
 -/
 #guard_msgs (whitespace := lax) in
 #print axioms BasicElliptic.contDiffHolderOn_two_of_polyApprox
+
+/--
+info: 'BasicElliptic.Div.contDiffHolderOn_one_halfBall_of_isDirichletSolution'
+  depends on axioms: [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs (whitespace := lax) in
+#print axioms BasicElliptic.Div.contDiffHolderOn_one_halfBall_of_isDirichletSolution
+
+/--
+info: 'BasicElliptic.Div.c1Holder_halfBall_dirichlet_estimate'
+  depends on axioms: [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs (whitespace := lax) in
+#print axioms BasicElliptic.Div.c1Holder_halfBall_dirichlet_estimate
+
+/--
+info: 'BasicElliptic.Div.isDirichletSolOn_of_strong'
+  depends on axioms: [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs (whitespace := lax) in
+#print axioms BasicElliptic.Div.isDirichletSolOn_of_strong
+
+/--
+info: 'BasicElliptic.Div.isGraphDirichletSolOn_of_strong'
+  depends on axioms: [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs (whitespace := lax) in
+#print axioms BasicElliptic.Div.isGraphDirichletSolOn_of_strong
+
+/--
+info: 'BasicElliptic.Div.isGraphDirichletSolOn_one_of_harmonic'
+  depends on axioms: [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs (whitespace := lax) in
+#print axioms BasicElliptic.Div.isGraphDirichletSolOn_one_of_harmonic
+
+/--
+info: 'BasicElliptic.Graph.harmonic_c1Holder_graph'
+  depends on axioms: [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs (whitespace := lax) in
+#print axioms BasicElliptic.Graph.harmonic_c1Holder_graph
+
+/--
+info: 'BasicElliptic.Graph.harmonic_dirichlet_graph'
+  depends on axioms: [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs (whitespace := lax) in
+#print axioms BasicElliptic.Graph.harmonic_dirichlet_graph
+
+/--
+info: 'BasicElliptic.Div.c1Holder_graph_dirichlet'
+  depends on axioms: [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs (whitespace := lax) in
+#print axioms BasicElliptic.Div.c1Holder_graph_dirichlet
+
+/--
+info: 'BasicElliptic.exists_harmonic_of_uniformExteriorSphere'
+  depends on axioms: [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs (whitespace := lax) in
+#print axioms BasicElliptic.exists_harmonic_of_uniformExteriorSphere

@@ -262,32 +262,21 @@ theorem Div.IsConormalSolOn.evenReflect : Div.EvenReflectStatement E := by
 
 /-! ### The reflected gradient is weakly curl-free -/
 
-/-- **Curl-freeness of the reflected gradient**. If `w ∈ C¹(halfBall ν x r)` with
-`x` on the flat part, then `reflectField ν (gradientWithin w _)` is weakly curl-free on
-`ball x r`.
+/-- **Curl-freeness of an a.e. gradient of a Lipschitz function**. If `W` is Lipschitz on
+`closedBall x r` and `W` has gradient `F y` at almost every `y ∈ ball x r`, then `F` is weakly
+curl-free on `ball x r`.
 
-Proof: `evenExt ν w` is Lipschitz on `closedBall x r` (`w` is Lipschitz on the convex compact half
-ball and `fold ν` is `1`-Lipschitz); a McShane extension `g` is globally Lipschitz and its line
-derivative is `⟪F, u⟫` a.e. on the ball (`hasGradientAt_evenExt`). Rademacher's integration by
-parts `integral_lineDeriv_mul_eq` moves the derivative onto the test function, and the symmetry of
-second derivatives finishes. No integration by parts on the half space is needed. -/
-theorem isWeakCurlFree_reflectField {ν x : E} {r : ℝ} {w : E → ℝ} (hν : ‖ν‖ = 1)
-    (hx : ⟪x, ν⟫ = 0) (hw : ContDiffOn ℝ 1 w (halfBall ν x r)) :
-    Div.IsWeakCurlFree (reflectField ν (gradientWithin w (halfBall ν x r))) (ball x r) := by
-  set F := reflectField ν (gradientWithin w (halfBall ν x r)) with hF
-  have hν0 : ν ≠ 0 := by rintro rfl; simp at hν
-  obtain ⟨K, hK⟩ := hw.exists_lipschitzOnWith one_ne_zero (convex_halfBall ν x r)
-    (isCompact_halfBall ν x r)
-  have hW : LipschitzOnWith K (evenExt ν w) (closedBall x r) := by
-    refine LipschitzOnWith.of_dist_le_mul fun y hy z hz ↦ ?_
-    exact (hK.dist_le_mul _ (fold_mem_halfBall hν hx hy) _ (fold_mem_halfBall hν hx hz)).trans
-      (mul_le_mul_of_nonneg_left (dist_fold_le hν y z) K.coe_nonneg)
+Proof: a McShane extension `g` of `W` is globally Lipschitz and its line derivative is `⟪F, u⟫`
+a.e. on the ball. Rademacher's integration by parts `integral_lineDeriv_mul_eq` moves the
+derivative onto the test function, and the symmetry of second derivatives finishes. -/
+theorem Div.isWeakCurlFree_of_lipschitzOnWith {W : E → ℝ} {F : E → E} {x : E} {r : ℝ}
+    {K : NNReal} (hW : LipschitzOnWith K W (closedBall x r))
+    (hF : ∀ᵐ y ∂(volume.restrict (ball x r)), HasGradientAt W (F y) y) :
+    Div.IsWeakCurlFree F (ball x r) := by
   obtain ⟨g, hg, hgW⟩ := hW.extend_real
   have hline : ∀ᵐ y ∂(volume.restrict (ball x r)), ∀ u, lineDeriv ℝ g y u = ⟪F y, u⟫ := by
-    filter_upwards [ae_restrict_mem measurableSet_ball,
-      ae_restrict_of_ae (measure_eq_zero_iff_ae_notMem.1 (volume_flatPart hν0))] with y hyB hyF u
-    have h1 := hasGradientAt_evenExt hν hx hw hyB hyF
-    have hev : g =ᶠ[𝓝 y] evenExt ν w := Filter.eventually_of_mem (isOpen_ball.mem_nhds hyB)
+    filter_upwards [ae_restrict_mem measurableSet_ball, hF] with y hyB h1 u
+    have hev : g =ᶠ[𝓝 y] W := Filter.eventually_of_mem (isOpen_ball.mem_nhds hyB)
       fun z hz ↦ (hgW (ball_subset_closedBall hz)).symm
     have h2 : HasFDerivAt g (InnerProductSpace.toDual ℝ E (F y)) y :=
       (hasGradientAt_iff_hasFDerivAt.1 h1).congr_of_eventuallyEq hev
@@ -320,15 +309,38 @@ theorem isWeakCurlFree_reflectField {ν x : E} {r : ℝ} {w : E → ℝ} (hν : 
   ext y
   rw [Div.fderiv_fderiv_apply_comm hψ.1]
 
+/-- **Curl-freeness of the reflected gradient**. If `w ∈ C¹(halfBall ν x r)` with
+`x` on the flat part, then `reflectField ν (gradientWithin w _)` is weakly curl-free on
+`ball x r`.
+
+Proof: `evenExt ν w` is Lipschitz on `closedBall x r` (`w` is Lipschitz on the convex compact half
+ball and `fold ν` is `1`-Lipschitz), and off the flat part (a null set) its gradient is the
+reflected field (`hasGradientAt_evenExt`); apply `Div.isWeakCurlFree_of_lipschitzOnWith`. No
+integration by parts on the half space is needed. -/
+theorem isWeakCurlFree_reflectField {ν x : E} {r : ℝ} {w : E → ℝ} (hν : ‖ν‖ = 1)
+    (hx : ⟪x, ν⟫ = 0) (hw : ContDiffOn ℝ 1 w (halfBall ν x r)) :
+    Div.IsWeakCurlFree (reflectField ν (gradientWithin w (halfBall ν x r))) (ball x r) := by
+  have hν0 : ν ≠ 0 := by rintro rfl; simp at hν
+  obtain ⟨K, hK⟩ := hw.exists_lipschitzOnWith one_ne_zero (convex_halfBall ν x r)
+    (isCompact_halfBall ν x r)
+  have hW : LipschitzOnWith K (evenExt ν w) (closedBall x r) := by
+    refine LipschitzOnWith.of_dist_le_mul fun y hy z hz ↦ ?_
+    exact (hK.dist_le_mul _ (fold_mem_halfBall hν hx hy) _ (fold_mem_halfBall hν hx hz)).trans
+      (mul_le_mul_of_nonneg_left (dist_fold_le hν y z) K.coe_nonneg)
+  refine Div.isWeakCurlFree_of_lipschitzOnWith hW ?_
+  filter_upwards [ae_restrict_mem measurableSet_ball,
+    ae_restrict_of_ae (measure_eq_zero_iff_ae_notMem.1 (volume_flatPart hν0))] with y hyB hyF
+  exact hasGradientAt_evenExt hν hx hw hyB hyF
+
 /-! ### Pointwise Hölder bounds and measurability of the reflected data -/
 
 omit [FiniteDimensional ℝ E] [MeasurableSpace E] [BorelSpace E] in
 /-- The reflected coefficients keep a pointwise Hölder bound at a centre on the flat part, relative
-to the identity (`R 1 R = 1`). -/
-theorem norm_reflectCoeff_sub_one_le {ν x : E} {r K α : ℝ} {a : E → E →L[ℝ] E}
+to the reflection of a constant `A` (`A` above the flat part, `R A R` below). -/
+theorem norm_reflectCoeff_sub_le {ν x : E} {r K α : ℝ} {a : E → E →L[ℝ] E} {A : E →L[ℝ] E}
     (hν : ‖ν‖ = 1) (hx : ⟪x, ν⟫ = 0)
-    (ha : ∀ y ∈ halfBall ν x r, ‖a y - 1‖ ≤ K * dist y x ^ α) :
-    ∀ y ∈ ball x r, ‖reflectCoeff ν a y - 1‖ ≤ K * dist y x ^ α := by
+    (ha : ∀ y ∈ halfBall ν x r, ‖a y - A‖ ≤ K * dist y x ^ α) :
+    ∀ y ∈ ball x r, ‖reflectCoeff ν a y - reflectCoeff ν (fun _ ↦ A) y‖ ≤ K * dist y x ^ α := by
   intro y hy
   by_cases h : 0 ≤ ⟪y, ν⟫
   · simp only [reflectCoeff, h, ite_true]
@@ -340,16 +352,33 @@ theorem norm_reflectCoeff_sub_one_le {ν x : E} {r K α : ℝ} {a : E → E →L
     set Rc : E →L[ℝ] E := (reflect ν : E →L[ℝ] E) with hRc
     have hRn : ‖Rc‖ ≤ 1 := ContinuousLinearMap.opNorm_le_bound _ zero_le_one fun v ↦ by
       rw [one_mul]; exact (LinearIsometryEquiv.norm_map _ v).le
-    have heq : Rc ∘L a (reflect ν y) ∘L Rc - 1 = Rc ∘L (a (reflect ν y) - 1) ∘L Rc := by
+    have heq : Rc ∘L a (reflect ν y) ∘L Rc - Rc ∘L A ∘L Rc =
+        Rc ∘L (a (reflect ν y) - A) ∘L Rc := by
       ext v
       simp [hRc]
     rw [heq]
-    calc ‖Rc ∘L (a (reflect ν y) - 1) ∘L Rc‖ ≤ ‖Rc‖ * (‖a (reflect ν y) - 1‖ * ‖Rc‖) :=
+    calc ‖Rc ∘L (a (reflect ν y) - A) ∘L Rc‖ ≤ ‖Rc‖ * (‖a (reflect ν y) - A‖ * ‖Rc‖) :=
           (ContinuousLinearMap.opNorm_comp_le _ _).trans
             (mul_le_mul_of_nonneg_left (ContinuousLinearMap.opNorm_comp_le _ _) (norm_nonneg _))
-      _ ≤ 1 * (‖a (reflect ν y) - 1‖ * 1) := by gcongr
+      _ ≤ 1 * (‖a (reflect ν y) - A‖ * 1) := by gcongr
       _ ≤ K * dist y x ^ α := by
           rw [one_mul, mul_one, ← dist_reflect_eq hν hx y]; exact ha _ hRy
+
+omit [FiniteDimensional ℝ E] [MeasurableSpace E] [BorelSpace E] in
+/-- The reflected coefficients keep a pointwise Hölder bound at a centre on the flat part, relative
+to the identity (`R 1 R = 1`). -/
+theorem norm_reflectCoeff_sub_one_le {ν x : E} {r K α : ℝ} {a : E → E →L[ℝ] E}
+    (hν : ‖ν‖ = 1) (hx : ⟪x, ν⟫ = 0)
+    (ha : ∀ y ∈ halfBall ν x r, ‖a y - 1‖ ≤ K * dist y x ^ α) :
+    ∀ y ∈ ball x r, ‖reflectCoeff ν a y - 1‖ ≤ K * dist y x ^ α := by
+  intro y hy
+  have h1 : reflectCoeff ν (fun _ ↦ (1 : E →L[ℝ] E)) y = 1 := by
+    by_cases h : 0 ≤ ⟪y, ν⟫
+    · simp [reflectCoeff, h]
+    · simp only [reflectCoeff, h, ite_false]
+      ext v
+      simp
+  simpa only [h1] using norm_reflectCoeff_sub_le hν hx ha y hy
 
 omit [FiniteDimensional ℝ E] [MeasurableSpace E] [BorelSpace E] in
 /-- The reflected field keeps a pointwise Hölder bound at a centre on the flat part, relative to a
@@ -385,8 +414,9 @@ theorem norm_reflectField_le {ν x : E} {r M : ℝ} {G : E → E} (hν : ‖ν�
     exact hG _ ⟨ball_subset_closedBall ((reflect_mem_ball hν hx).2 hy), by
       rw [mem_halfSpace, inner_reflect hν]; linarith [not_le.1 h]⟩
 
-/-- Measurability of a reflected quantity: `p` on the upper half, `T ∘ p ∘ R` below. -/
-private theorem aestronglyMeasurable_reflect {X : Type*} [TopologicalSpace X]
+/-- Measurability of a reflected quantity on a ball centred on the flat part: `p` on the upper
+half, `T ∘ p ∘ R` below (`R = reflect ν`, `T` continuous). -/
+theorem aestronglyMeasurable_reflect {X : Type*} [TopologicalSpace X]
     [TopologicalSpace.PseudoMetrizableSpace X] {ν x : E} {r : ℝ} (hν : ‖ν‖ = 1) (hx : ⟪x, ν⟫ = 0)
     {p : E → X} {T : X → X} (hT : Continuous T)
     (hp : AEStronglyMeasurable p (volume.restrict (halfBall ν x r))) :
@@ -419,11 +449,13 @@ private theorem aestronglyMeasurable_reflect {X : Type*} [TopologicalSpace X]
     exact hT.comp_aestronglyMeasurable
       (hp'.comp_measurePreserving (hmp.restrict_preimage_emb hme _))
 
+/-- The even reflection of an a.e.-strongly measurable field is a.e.-strongly measurable. -/
 theorem aestronglyMeasurable_reflectField {ν x : E} {r : ℝ} (hν : ‖ν‖ = 1) (hx : ⟪x, ν⟫ = 0)
     {G : E → E} (hG : AEStronglyMeasurable G (volume.restrict (halfBall ν x r))) :
     AEStronglyMeasurable (reflectField ν G) (volume.restrict (ball x r)) :=
   aestronglyMeasurable_reflect hν hx (reflect ν).continuous hG
 
+/-- The reflection of an a.e.-strongly measurable coefficient is a.e.-strongly measurable. -/
 theorem aestronglyMeasurable_reflectCoeff {ν x : E} {r : ℝ} (hν : ‖ν‖ = 1) (hx : ⟪x, ν⟫ = 0)
     {a : E → E →L[ℝ] E} (ha : AEStronglyMeasurable a (volume.restrict (halfBall ν x r))) :
     AEStronglyMeasurable (reflectCoeff ν a) (volume.restrict (ball x r)) :=

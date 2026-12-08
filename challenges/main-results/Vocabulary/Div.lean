@@ -90,6 +90,24 @@ def IsConormalSolOn (ν : E) (a : E → E →L[ℝ] E) (G : E → E) (f : E → 
     (w : E → ℝ) : Prop :=
   IsWeakSolWithin a G f (halfBall ν x r) (ball x r) w
 
+/-- Region-general Dirichlet weak solution: `w ∈ C¹(s)` (derivatives within `s`), `w = g` on
+`s ∩ Γ`, and the weak identity `∫_s ⟪a ∇w, ∇φ⟫ = ∫_s ⟪G, ∇φ⟫ + ∫_s f φ` with
+`∇w = gradientWithin w s` for every `φ ∈ C¹_c(U)` vanishing on `Γ`. For smooth data this encodes
+`-div (a ∇w - G) = f` in the interior of `s` and the Dirichlet condition `w = g` on `s ∩ Γ`. -/
+def IsDirichletSolWithin (a : E → E →L[ℝ] E) (G : E → E) (f g : E → ℝ) (s Γ U : Set E)
+    (w : E → ℝ) : Prop :=
+  ContDiffOn ℝ 1 w s ∧ (∀ y ∈ s ∩ Γ, w y = g y) ∧
+    ∀ φ : E → ℝ, IsTestFn U φ → (∀ y ∈ Γ, φ y = 0) →
+      ∫ y in s, ⟪a y (gradientWithin w s y), ∇ φ y⟫ =
+        (∫ y in s, ⟪G y, ∇ φ y⟫) + ∫ y in s, f y * φ y
+
+/-- Dirichlet weak solution on the closed half ball `B_r⁺ = halfBall ν x r`: `w ∈ C¹(B_r⁺)`,
+`w = g` on `B_r⁺ ∩ flatPart ν`, and the weak identity over `B_r⁺` for every `φ ∈ C¹_c(ball x r)`
+vanishing on `flatPart ν`. -/
+def IsDirichletSolOn (ν : E) (a : E → E →L[ℝ] E) (G : E → E) (f g : E → ℝ) (x : E) (r : ℝ)
+    (w : E → ℝ) : Prop :=
+  IsDirichletSolWithin a G f g (halfBall ν x r) (flatPart ν) (ball x r) w
+
 /-- Interior weak solution with an explicit gradient field `F`: `w` has gradient
 `F y` at almost every `y ∈ U`, and `F` satisfies the weak identity on `U` against `C¹_c(U)`. This
 is the notion satisfied by the even reflection of a conormal solution, which is only Lipschitz and

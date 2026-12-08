@@ -35,6 +35,10 @@ interpolation on the half balls `halfBall ν y δ`, `y ∈ halfBall ν z (ρ + �
 (the new terms: `M_G δ^{-α} ≤ 2^{1+α} R M_G (ρ' - ρ)^{-(1+α)}` and `K_a M_G ≤ K R^{-α} M_G`).
 Absorption (`le_of_absorption`, shifted) bounds `R^{1+α} H(3R/4)`, and interpolation on
 `halfBall ν z (R/2)` with `ε = 1` bounds `R |∇w(z)|`.
+
+The proof only uses the class interface (`Div.HalfBallSolClass`, `Div.FlatDecay`):
+`c1Holder_halfBall_estimate_core_of` is the generic statement, and the conormal one is its
+instance for `Div.conormalClass`.
 -/
 
 open MeasureTheory Metric Set Filter RealInnerProductSpace InnerProductSpace Module
@@ -47,18 +51,16 @@ namespace BasicElliptic.Div
 variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E]
   [MeasurableSpace E] [BorelSpace E]
 
-/-- The conclusion of `dist_gradientWithin_le_of_isConormalSolOn` with constant `C₁`. -/
-private def LocalBoundB (E : Type*) [NormedAddCommGroup E] [InnerProductSpace ℝ E]
-    [FiniteDimensional ℝ E] [MeasurableSpace E] [BorelSpace E] (α : ℝ≥0) (lam Λ C₁ : ℝ) :
-    Prop :=
+/-- The conclusion of `dist_gradientWithin_le_of` with constant `C₁`. -/
+private def LocalBoundB (C : HalfBallSolClass E) (α : ℝ≥0) (lam Λ C₁ : ℝ) : Prop :=
   ∀ (ν z : E) (Ka KG : ℝ≥0) (Mf M₀ MG R δ ρ : ℝ) (a : E → E →L[ℝ] E)
       (G : E → E) (f : E → ℝ) (w : E → ℝ),
       ‖ν‖ = 1 → 0 ≤ ⟪z, ν⟫ → 0 < δ → δ ≤ ρ → ρ + δ ≤ R →
-      IsUniformlyElliptic lam Λ a (halfBall ν z R) → IsSymmetricOn a (halfBall ν z R) →
+      IsUniformlyElliptic lam Λ a (halfBall ν z R) →
       HolderOnWith Ka α a (halfBall ν z R) → HolderOnWith KG α G (halfBall ν z R) →
       (∀ y ∈ halfBall ν z R, ‖G y‖ ≤ MG) →
       AEStronglyMeasurable f (volume.restrict (halfBall ν z R)) →
-      (∀ y ∈ halfBall ν z R, |f y| ≤ Mf) → IsConormalSolOn ν a G f z R w →
+      (∀ y ∈ halfBall ν z R, |f y| ≤ Mf) → C.Sol ν a G f z R w →
       (∀ y ∈ halfBall ν z R, ‖gradientWithin w (halfBall ν z R) y‖ ≤ M₀) →
       ∀ p ∈ halfBall ν z ρ, ∀ q ∈ halfBall ν z ρ,
         dist (gradientWithin w (halfBall ν z R) p) (gradientWithin w (halfBall ν z R) q) ≤
@@ -143,15 +145,16 @@ private theorem hole_algebra {α C₁ δ R ρ ρ' M₀ ε Hp Cε O MG Mf Ka KG K
 
 
 /-- **Hole filling** at a centre in the closed half space (see the module docstring). -/
-private theorem hole_filling_b {α : ℝ≥0} (hα : 0 < α) (hα1 : α < 1) {lam Λ K C₁ : ℝ}
-    (hloc : LocalBoundB E α lam Λ C₁) (hC₁ : 0 ≤ C₁) {ν z : E} {R : ℝ} {Ka KG : ℝ≥0}
+private theorem hole_filling_b (C : HalfBallSolClass E) {α : ℝ≥0} (hα : 0 < α)
+    (hα1 : α < 1) {lam Λ K C₁ : ℝ} (hloc : LocalBoundB C α lam Λ C₁) (hC₁ : 0 ≤ C₁) {ν z : E}
+    {R : ℝ} {Ka KG : ℝ≥0}
     {Mf MG O : ℝ} {a : E → E →L[ℝ] E} {G : E → E} {f : E → ℝ} {w : E → ℝ} (hν : ‖ν‖ = 1)
     (hz : 0 ≤ ⟪z, ν⟫) (hR : 0 < R)
-    (hell : IsUniformlyElliptic lam Λ a (halfBall ν z R)) (hsym : IsSymmetricOn a (halfBall ν z R))
+    (hell : IsUniformlyElliptic lam Λ a (halfBall ν z R))
     (ha : HolderOnWith Ka α a (halfBall ν z R)) (hKa : (Ka : ℝ) * R ^ (α : ℝ) ≤ K)
     (hG : HolderOnWith KG α G (halfBall ν z R)) (hMG : ∀ y ∈ halfBall ν z R, ‖G y‖ ≤ MG)
     (hfm : AEStronglyMeasurable f (volume.restrict (halfBall ν z R)))
-    (hfb : ∀ y ∈ halfBall ν z R, |f y| ≤ Mf) (hw : IsConormalSolOn ν a G f z R w)
+    (hfb : ∀ y ∈ halfBall ν z R, |f y| ≤ Mf) (hw : C.Sol ν a G f z R w)
     (hfin : eHolderSeminormOn α (gradientWithin w (halfBall ν z R))
       (halfBall ν z (7 * R / 8)) ≠ ⊤)
     (hO : ∀ p ∈ halfBall ν z R, ∀ q ∈ halfBall ν z R, |w p - w q| ≤ O) (hO0 : 0 ≤ O)
@@ -166,6 +169,7 @@ private theorem hole_filling_b {α : ℝ≥0} (hα : 0 < α) (hα1 : α < 1) {la
   intro ρ ρ' hρ hρρ' hρ'
   set B := halfBall ν z R with hB
   set gW := gradientWithin w B with hgW
+  have hwc : ContDiffOn ℝ 1 w B := C.contDiffOn hw
   have hα' : (0 : ℝ) < α := by exact_mod_cast hα
   have hα1' : (α : ℝ) ≤ 1 := by exact_mod_cast hα1.le
   set Kp := max K 0
@@ -200,9 +204,9 @@ private theorem hole_filling_b {α : ℝ≥0} (hα : 0 < α) (hα1 : α < 1) {la
     have hfw : ∀ p ∈ halfBall ν y δ, fderivWithin ℝ w (halfBall ν y δ) p =
         fderivWithin ℝ w B p := fun p hp ↦
       fderivWithin_subset (hyB.trans hρ'B) (hu p hp)
-        (hw.1.differentiableOn one_ne_zero p (hρ'B (hyB hp)))
+        (hwc.differentiableOn one_ne_zero p (hρ'B (hyB hp)))
     have hint := norm_fderivWithin_halfBall_le hν hδ hy0 (u := w)
-      ((hw.1.differentiableOn one_ne_zero).mono (hyB.trans hρ'B)) hα' hα1' hHp hε
+      ((hwc.differentiableOn one_ne_zero).mono (hyB.trans hρ'B)) hα' hα1' hHp hε
       (fun p hp q hq ↦ by
         rw [hfw p hp, hfw q hq, ← dist_eq_norm]
         have e : dist (gW p) (gW q) = dist (fderivWithin ℝ w B p) (fderivWithin ℝ w B q) := by
@@ -227,13 +231,13 @@ private theorem hole_filling_b {α : ℝ≥0} (hα : 0 < α) (hα1 : α < 1) {la
   have hcl : closedBall z (ρ + δ) ⊆ closedBall z R := closedBall_subset_closedBall (by linarith)
   have hbl : ball z (ρ + δ) ⊆ ball z R := ball_subset_ball (by linarith)
   have hρδ0 : 0 < ρ + δ := by linarith
-  have hw' := hw.restrict_halfBall hν hρδ0 (by linarith) hcl hbl
+  have hw' := C.restrict hν hw hρδ0 (by linarith) hcl hbl
   have hu' := uniqueDiffOn_halfBall hν hρδ0 (by linarith : -(ρ + δ) < ⟪z, ν⟫)
   have hgeq : ∀ y ∈ halfBall ν z (ρ + δ),
       gradientWithin w (halfBall ν z (ρ + δ)) y = gW y := fun y hy ↦
-    gradientWithin_eq_of_subset hsub (hu' y hy) (hw.1.differentiableOn one_ne_zero y (hsub hy))
+    gradientWithin_eq_of_subset hsub (hu' y hy) (hwc.differentiableOn one_ne_zero y (hsub hy))
   have hloc' := hloc ν z Ka KG Mf M₀ MG (ρ + δ) δ ρ a G f w hν hz hδ hδρ le_rfl (hell.mono hsub)
-    (fun y hy ↦ hsym y (hsub hy)) (ha.mono hsub) (hG.mono hsub) (fun y hy ↦ hMG y (hsub hy))
+    (ha.mono hsub) (hG.mono hsub) (fun y hy ↦ hMG y (hsub hy))
     (hfm.mono_measure (Measure.restrict_mono hsub le_rfl)) (fun y hy ↦ hfb y (hsub hy)) hw'
     (fun y hy ↦ by rw [hgeq y hy]; exact hM₀ y hy)
   have hρsub : halfBall ν z ρ ⊆ halfBall ν z (ρ + δ) := halfBall_mono ν z (by linarith)
@@ -352,6 +356,98 @@ private theorem centre_bound {ν z : E} {R O : ℝ} {α : ℝ≥0} {w : E → �
     _ = R ^ (1 + (α : ℝ)) * Hh + 2 * Ci * O := by rw [h3]
 
 
+/-- **Scaled `C^{1,α}` estimate at a centre in the closed half space**, for a class `C` with flat
+decay `hflat` (see the module docstring). -/
+theorem c1Holder_halfBall_estimate_core_of (C : HalfBallSolClass E) {α : ℝ≥0} (hα : 0 < α)
+    (hα1 : α < 1) {lam Λ K CF : ℝ} (hlam : 0 < lam) (hCF : 0 ≤ CF)
+    (hflat : FlatDecay C α lam Λ CF) :
+    ∃ A : ℝ, 0 ≤ A ∧ ∀ (ν z : E) (R : ℝ) (Ka KG : ℝ≥0) (MG Mf O : ℝ) (a : E → E →L[ℝ] E)
+      (G : E → E) (f : E → ℝ) (w : E → ℝ),
+      ‖ν‖ = 1 → 0 ≤ ⟪z, ν⟫ → 0 < R →
+      IsUniformlyElliptic lam Λ a (halfBall ν z R) →
+      HolderOnWith Ka α a (halfBall ν z R) → (Ka : ℝ) * R ^ (α : ℝ) ≤ K →
+      HolderOnWith KG α G (halfBall ν z R) → (∀ y ∈ halfBall ν z R, ‖G y‖ ≤ MG) →
+      AEStronglyMeasurable f (volume.restrict (halfBall ν z R)) →
+      (∀ y ∈ halfBall ν z R, |f y| ≤ Mf) → C.Sol ν a G f z R w →
+      (∀ p ∈ halfBall ν z R, ∀ q ∈ halfBall ν z R, |w p - w q| ≤ O) →
+      ∀ S ⊆ halfBall ν z (3 * R / 4),
+      R * ‖gradientWithin w (halfBall ν z R) z‖ +
+          R ^ (1 + (α : ℝ)) * holderSeminormOn α (gradientWithin w (halfBall ν z R)) S ≤
+        A * (O + R ^ (1 + (α : ℝ)) * KG + R * MG + R ^ 2 * Mf) := by
+  have hα' : (0 : ℝ) < α := by exact_mod_cast hα
+  have hα1' : (α : ℝ) ≤ 1 := by exact_mod_cast hα1.le
+  obtain ⟨C₁, hC₁, hloc⟩ := dist_gradientWithin_le_of C hα hα1 hlam hCF hflat
+  set Kp := max K 0
+  have hKp : 0 ≤ Kp := le_max_right _ _
+  set Cε := max (interpConst (1 / (2 * (C₁ * (1 + Kp) + 1))) α) 0
+  have hCε : 0 ≤ Cε := le_max_right _ _
+  set A₀ := C₁ * (1 + Kp) * (Cε + 1) * 2 ^ (1 + (α : ℝ))
+  have hA₀ : 0 ≤ A₀ := by positivity
+  set Cab := absorbConst (1 / 2) (1 + (α : ℝ))
+  have hCab : 1 ≤ Cab := one_le_absorbConst (by norm_num) (by norm_num) (by positivity)
+  set Ci := max (interpConst 1 α) 0
+  have hCi : 0 ≤ Ci := le_max_right _ _
+  set C₀ := Cab * (A₀ * 4 ^ (1 + (α : ℝ)) + C₁ * (1 + Kp))
+  have hC₀ : 0 ≤ C₀ := by positivity
+  refine ⟨2 * C₀ + 2 * Ci, by positivity, ?_⟩
+  intro ν z R Ka KG MG Mf O a G f w hν hz hR hell ha hKa hG hMG hfm hfb hw hO S hS
+  set B := halfBall ν z R with hB
+  set gW := gradientWithin w B with hgW
+  have hzB : z ∈ B := ⟨mem_closedBall_self hR.le, hz⟩
+  have hO0 : 0 ≤ O := (abs_nonneg _).trans (hO z hzB z hzB)
+  have hMf : 0 ≤ Mf := (abs_nonneg _).trans (hfb z hzB)
+  have hMG0 : 0 ≤ MG := (norm_nonneg _).trans (hMG z hzB)
+  -- finiteness on `halfBall ν z (7R/8)`
+  have hgc := continuousOn_gradientWithin_halfBall hν hR (by linarith) (C.contDiffOn hw)
+  obtain ⟨M₀, hM₀⟩ := (isCompact_halfBall ν z R).exists_bound_of_continuousOn hgc
+  have hM₀0 : 0 ≤ M₀ := (norm_nonneg _).trans (hM₀ z hzB)
+  have hfinH := hloc ν z Ka KG Mf M₀ MG R (R / 8) (7 * R / 8) a G f w hν hz (by positivity)
+    (by linarith) (by linarith) hell ha hG hMG hfm hfb hw hM₀
+  have hY : 0 ≤ C₁ * ((M₀ + MG) * (R / 8) ^ (-(α : ℝ)) + Ka * (M₀ + MG) + KG +
+      Mf * (R / 8) ^ (1 - (α : ℝ))) := by
+    have := Real.rpow_nonneg (by positivity : 0 ≤ R / 8) (-(α : ℝ))
+    have := Real.rpow_nonneg (by positivity : 0 ≤ R / 8) (1 - (α : ℝ))
+    positivity
+  have hfin : eHolderSeminormOn α gW (halfBall ν z (7 * R / 8)) ≠ ⊤ :=
+    (eHolderSeminormOn_lt_top_of_holderOnWith (holderOnWith_of_dist_le hY hfinH)).ne
+  set H : ℝ → ℝ := fun t ↦ holderSeminormOn α gW (halfBall ν z t) with hHdef
+  have hHmono : ∀ t ≤ 7 * R / 8, H t ≤ H (7 * R / 8) := fun t ht ↦
+    ENNReal.toReal_mono hfin (eHolderSeminormOn_mono (halfBall_mono ν z ht))
+  set Bc := C₁ * KG + C₁ * Mf * R ^ (1 - (α : ℝ)) + C₁ * Kp * R ^ (-(α : ℝ)) * MG
+  have hBc : 0 ≤ Bc := by
+    have := Real.rpow_nonneg hR.le (1 - (α : ℝ))
+    have := Real.rpow_nonneg hR.le (-(α : ℝ))
+    positivity
+  have hhf := hole_filling_b C hα hα1 hloc hC₁ hν hz hR hell ha hKa hG hMG hfm hfb hw hfin hO
+    hO0 hMG0
+  have habs := le_of_absorption_shift (Q := H) (s := 3 * R / 4) (T := 7 * R / 8)
+    (θ := 1 / 2) (γ := 1 + (α : ℝ)) (A := A₀ * (O + R * MG)) (B := Bc) (by norm_num)
+    (by norm_num) (by positivity) (by linarith) (by positivity) hBc hhf
+    ⟨H (7 * R / 8), by rintro _ ⟨t, ht, rfl⟩; exact hHmono t ht.2⟩
+    (fun t _ ↦ holderSeminormOn_nonneg _ _ _)
+  rw [show 2 * (7 * R / 8 - 3 * R / 4) = R / 4 by ring] at habs
+  set Hh := H (3 * R / 4)
+  have hHh : 0 ≤ Hh := holderSeminormOn_nonneg _ _ _
+  set Z := O + R ^ (1 + (α : ℝ)) * KG + R * MG + R ^ 2 * Mf with hZ
+  have hmain : R ^ (1 + (α : ℝ)) * Hh ≤ C₀ * Z :=
+    main_algebra hR hC₁ hKp hA₀ hCab hO0 hMf hMG0 KG.2 habs
+  have hfin2 : eHolderSeminormOn α gW (halfBall ν z (3 * R / 4)) ≠ ⊤ :=
+    ne_top_of_le_ne_top hfin (eHolderSeminormOn_mono (halfBall_mono ν z (by linarith)))
+  have hcentre : R * ‖gW z‖ ≤ R ^ (1 + (α : ℝ)) * Hh + 2 * Ci * O :=
+    centre_bound hν hz hR (C.contDiffOn hw) hfin2 hO hO0 hα' hα1'
+  have hZO : O ≤ Z := by
+    have : 0 ≤ R ^ (1 + (α : ℝ)) * KG := by positivity
+    have : 0 ≤ R * MG := by positivity
+    have : 0 ≤ R ^ 2 * Mf := by positivity
+    rw [hZ]; linarith
+  have hHS : holderSeminormOn α gW S ≤ Hh :=
+    ENNReal.toReal_mono hfin2 (eHolderSeminormOn_mono hS)
+  calc R * ‖gW z‖ + R ^ (1 + (α : ℝ)) * holderSeminormOn α gW S
+      ≤ R * ‖gW z‖ + R ^ (1 + (α : ℝ)) * Hh := by gcongr
+    _ ≤ 2 * (C₀ * Z) + 2 * Ci * O := by linarith
+    _ ≤ 2 * (C₀ * Z) + 2 * Ci * Z := by gcongr
+    _ = (2 * C₀ + 2 * Ci) * Z := by ring
+
 variable (E) in
 /-- **Scaled conormal `C^{1,α}` estimate at a centre in the closed half space** (see the module
 docstring). -/
@@ -370,78 +466,9 @@ theorem c1Holder_halfBall_estimate_core {α : ℝ≥0} (hα : 0 < α) (hα1 : α
       R * ‖gradientWithin w (halfBall ν z R) z‖ +
           R ^ (1 + (α : ℝ)) * holderSeminormOn α (gradientWithin w (halfBall ν z R)) S ≤
         C * (O + R ^ (1 + (α : ℝ)) * KG + R * MG + R ^ 2 * Mf) := by
-  have hα' : (0 : ℝ) < α := by exact_mod_cast hα
-  have hα1' : (α : ℝ) ≤ 1 := by exact_mod_cast hα1.le
-  obtain ⟨C₁, hC₁, hloc⟩ := dist_gradientWithin_le_of_isConormalSolOn E hα hα1 hlam
-  set Kp := max K 0
-  have hKp : 0 ≤ Kp := le_max_right _ _
-  set Cε := max (interpConst (1 / (2 * (C₁ * (1 + Kp) + 1))) α) 0
-  have hCε : 0 ≤ Cε := le_max_right _ _
-  set A₀ := C₁ * (1 + Kp) * (Cε + 1) * 2 ^ (1 + (α : ℝ))
-  have hA₀ : 0 ≤ A₀ := by positivity
-  set Cab := absorbConst (1 / 2) (1 + (α : ℝ))
-  have hCab : 1 ≤ Cab := one_le_absorbConst (by norm_num) (by norm_num) (by positivity)
-  set Ci := max (interpConst 1 α) 0
-  have hCi : 0 ≤ Ci := le_max_right _ _
-  set C₀ := Cab * (A₀ * 4 ^ (1 + (α : ℝ)) + C₁ * (1 + Kp))
-  have hC₀ : 0 ≤ C₀ := by positivity
-  refine ⟨2 * C₀ + 2 * Ci, by positivity, ?_⟩
-  intro ν z R Ka KG MG Mf O a G f w hν hz hR hell hsym ha hKa hG hMG hfm hfb hw hO S hS
-  set B := halfBall ν z R with hB
-  set gW := gradientWithin w B with hgW
-  have hzB : z ∈ B := ⟨mem_closedBall_self hR.le, hz⟩
-  have hO0 : 0 ≤ O := (abs_nonneg _).trans (hO z hzB z hzB)
-  have hMf : 0 ≤ Mf := (abs_nonneg _).trans (hfb z hzB)
-  have hMG0 : 0 ≤ MG := (norm_nonneg _).trans (hMG z hzB)
-  -- finiteness on `halfBall ν z (7R/8)`
-  have hgc := continuousOn_gradientWithin_halfBall hν hR (by linarith) hw.1
-  obtain ⟨M₀, hM₀⟩ := (isCompact_halfBall ν z R).exists_bound_of_continuousOn hgc
-  have hM₀0 : 0 ≤ M₀ := (norm_nonneg _).trans (hM₀ z hzB)
-  have hfinH := hloc ν z Ka KG Mf M₀ MG R (R / 8) (7 * R / 8) a G f w hν hz (by positivity)
-    (by linarith) (by linarith) hell hsym ha hG hMG hfm hfb hw hM₀
-  have hY : 0 ≤ C₁ * ((M₀ + MG) * (R / 8) ^ (-(α : ℝ)) + Ka * (M₀ + MG) + KG +
-      Mf * (R / 8) ^ (1 - (α : ℝ))) := by
-    have := Real.rpow_nonneg (by positivity : 0 ≤ R / 8) (-(α : ℝ))
-    have := Real.rpow_nonneg (by positivity : 0 ≤ R / 8) (1 - (α : ℝ))
-    positivity
-  have hfin : eHolderSeminormOn α gW (halfBall ν z (7 * R / 8)) ≠ ⊤ :=
-    (eHolderSeminormOn_lt_top_of_holderOnWith (holderOnWith_of_dist_le hY hfinH)).ne
-  set H : ℝ → ℝ := fun t ↦ holderSeminormOn α gW (halfBall ν z t) with hHdef
-  have hHmono : ∀ t ≤ 7 * R / 8, H t ≤ H (7 * R / 8) := fun t ht ↦
-    ENNReal.toReal_mono hfin (eHolderSeminormOn_mono (halfBall_mono ν z ht))
-  set Bc := C₁ * KG + C₁ * Mf * R ^ (1 - (α : ℝ)) + C₁ * Kp * R ^ (-(α : ℝ)) * MG
-  have hBc : 0 ≤ Bc := by
-    have := Real.rpow_nonneg hR.le (1 - (α : ℝ))
-    have := Real.rpow_nonneg hR.le (-(α : ℝ))
-    positivity
-  have hhf := hole_filling_b hα hα1 hloc hC₁ hν hz hR hell hsym ha hKa hG hMG hfm hfb hw hfin hO
-    hO0 hMG0
-  have habs := le_of_absorption_shift (Q := H) (s := 3 * R / 4) (T := 7 * R / 8)
-    (θ := 1 / 2) (γ := 1 + (α : ℝ)) (A := A₀ * (O + R * MG)) (B := Bc) (by norm_num)
-    (by norm_num) (by positivity) (by linarith) (by positivity) hBc hhf
-    ⟨H (7 * R / 8), by rintro _ ⟨t, ht, rfl⟩; exact hHmono t ht.2⟩
-    (fun t _ ↦ holderSeminormOn_nonneg _ _ _)
-  rw [show 2 * (7 * R / 8 - 3 * R / 4) = R / 4 by ring] at habs
-  set Hh := H (3 * R / 4)
-  have hHh : 0 ≤ Hh := holderSeminormOn_nonneg _ _ _
-  set Z := O + R ^ (1 + (α : ℝ)) * KG + R * MG + R ^ 2 * Mf with hZ
-  have hmain : R ^ (1 + (α : ℝ)) * Hh ≤ C₀ * Z :=
-    main_algebra hR hC₁ hKp hA₀ hCab hO0 hMf hMG0 KG.2 habs
-  have hfin2 : eHolderSeminormOn α gW (halfBall ν z (3 * R / 4)) ≠ ⊤ :=
-    ne_top_of_le_ne_top hfin (eHolderSeminormOn_mono (halfBall_mono ν z (by linarith)))
-  have hcentre : R * ‖gW z‖ ≤ R ^ (1 + (α : ℝ)) * Hh + 2 * Ci * O :=
-    centre_bound hν hz hR hw.1 hfin2 hO hO0 hα' hα1'
-  have hZO : O ≤ Z := by
-    have : 0 ≤ R ^ (1 + (α : ℝ)) * KG := by positivity
-    have : 0 ≤ R * MG := by positivity
-    have : 0 ≤ R ^ 2 * Mf := by positivity
-    rw [hZ]; linarith
-  have hHS : holderSeminormOn α gW S ≤ Hh :=
-    ENNReal.toReal_mono hfin2 (eHolderSeminormOn_mono hS)
-  calc R * ‖gW z‖ + R ^ (1 + (α : ℝ)) * holderSeminormOn α gW S
-      ≤ R * ‖gW z‖ + R ^ (1 + (α : ℝ)) * Hh := by gcongr
-    _ ≤ 2 * (C₀ * Z) + 2 * Ci * O := by linarith
-    _ ≤ 2 * (C₀ * Z) + 2 * Ci * Z := by gcongr
-    _ = (2 * C₀ + 2 * Ci) * Z := by ring
+  obtain ⟨CF, hCF, hflat⟩ := exists_flatDecay_conormalClass (E := E) hα hα1 (Λ := Λ) hlam
+  obtain ⟨A, hA, h⟩ := c1Holder_halfBall_estimate_core_of _ hα hα1 (K := K) hlam hCF hflat
+  exact ⟨A, hA, fun ν z R Ka KG MG Mf O a G f w hν hz hR hell hsym ha hKa hG hMG hfm hfb hw ↦
+    h ν z R Ka KG MG Mf O a G f w hν hz hR hell ha hKa hG hMG hfm hfb ⟨hsym, hw⟩⟩
 
 end BasicElliptic.Div

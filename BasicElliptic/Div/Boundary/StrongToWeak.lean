@@ -7,7 +7,7 @@ module
 
 public import BasicElliptic.Statements.Div
 public import BasicElliptic.Div.Boundary.HalfBall
-import Mathlib.Analysis.SpecialFunctions.SmoothTransition
+public import Mathlib.Analysis.SpecialFunctions.SmoothTransition
 import Mathlib.Analysis.Calculus.LineDeriv.IntegrationByParts
 import Mathlib.Analysis.InnerProductSpace.Calculus
 import Mathlib.Analysis.InnerProductSpace.Trace
@@ -24,9 +24,10 @@ import Mathlib.Topology.MetricSpace.ProperSpace.Lemmas
 
 ## Proof
 
-Both reduce to one identity (`integral_inner_gradient_eq`): let `B⁺ = halfBall ν x r`,
+Both reduce to one identity (`Div.setIntegral_halfBall_inner_gradient_eq`, also used for the
+Dirichlet problem): let `B⁺ = halfBall ν x r`,
 `Ω = ball x r ∩ {⟪·, ν⟫ > 0}`, `V ∈ C¹(Ω)` a vector field agreeing on `Ω` with `Vb`, continuous on
-`B⁺`, with `-div V = g ∈ L¹(B⁺)` in `Ω` and `⟪Vb, ν⟫ = 0` on `ball x r ∩ flatPart ν`. Then
+`B⁺`, with `-div V = g ∈ L¹(B⁺)` in `Ω` and `φ ⟪Vb, ν⟫ = 0` on `ball x r ∩ flatPart ν`. Then
 `∫_{B⁺} ⟪Vb, ∇φ⟫ = ∫_{B⁺} g φ` for every `φ ∈ C¹_c(ball x r)`.
 
 Only `div V` is controlled near the flat part (the individual derivatives of `V` need not be
@@ -36,7 +37,7 @@ integrable), so we do not integrate by parts on `B⁺` directly. Instead, with t
 `integral_mul_fderiv_eq_neg_fderiv_mul_of_integrable` in an orthonormal frame). Expanding,
 `0 = ∫_Ω χ_ε (⟪Vb, ∇φ⟫ - g φ) + ∫_Ω φ s'(⟪y, ν⟫/ε - 1) ε⁻¹ ⟪Vb, ν⟫`.
 As `ε → 0⁺` the first term tends to `∫_Ω (⟪Vb, ∇φ⟫ - g φ)` by dominated convergence. The second is
-supported in the slab `ε ≤ ⟪y, ν⟫ ≤ 2ε`, where `|⟪Vb, ν⟫|` is uniformly small (uniform continuity
+supported in the slab `ε ≤ ⟪y, ν⟫ ≤ 2ε`, where `|φ ⟪Vb, ν⟫|` is uniformly small (uniform continuity
 on the compact `B⁺` and the boundary condition at the foot point `y - ⟪y, ν⟫ ν`), and the slab has
 volume `O(ε)` (`volume_slab_le`, by disjoint translates), so it tends to `0`.
 -/
@@ -170,7 +171,8 @@ private theorem integral_fderiv_apply_eq_zero' {h : E → ℝ} (hh : ContDiff �
   · simpa using hc.integrable_of_hasCompactSupport (hs.fderiv_apply (𝕜 := ℝ) v)
   · simpa using hh.continuous.integrable_of_hasCompactSupport hs
 
-private theorem integral_divergence_eq_zero {Ψ : E → E} (hΨ : ContDiff ℝ 1 Ψ)
+/-- A compactly supported `C¹` vector field on the whole space has `∫ div Ψ = 0`. -/
+theorem integral_divergence_eq_zero {Ψ : E → E} (hΨ : ContDiff ℝ 1 Ψ)
     (hs : HasCompactSupport Ψ) : ∫ y, divergence Ψ y = 0 := by
   let b := stdOrthonormalBasis ℝ E
   have hd : ∀ y, divergence Ψ y = ∑ i, fderiv ℝ (fun z ↦ ⟪b i, Ψ z⟫) y (b i) := by
@@ -192,7 +194,8 @@ private theorem integral_divergence_eq_zero {Ψ : E → E} (hΨ : ContDiff ℝ 1
       |>.integrable_of_hasCompactSupport ((hsi i).fderiv_apply (𝕜 := ℝ) _)
 
 omit [MeasurableSpace E] [BorelSpace E] in
-private theorem divergence_smul {c : E → ℝ} {V : E → E} {y : E} (hc : DifferentiableAt ℝ c y)
+/-- Product rule for the divergence: `div (c V) = c div V + Dc(V)`. -/
+theorem divergence_smul {c : E → ℝ} {V : E → E} {y : E} (hc : DifferentiableAt ℝ c y)
     (hV : DifferentiableAt ℝ V y) :
     divergence (fun z ↦ c z • V z) y = c y * divergence V y + fderiv ℝ c y (V y) := by
   rw [divergence, divergence, fderiv_fun_smul hc hV, ContinuousLinearMap.toLinearMap_add,
@@ -202,7 +205,8 @@ private theorem divergence_smul {c : E → ℝ} {V : E → E} {y : E} (hc : Diff
 
 /-! ### The smooth transition -/
 
-private theorem deriv_smoothTransition_eq_zero {t : ℝ} (ht : t < 0 ∨ 1 < t) :
+/-- The smooth transition is locally constant off `[0, 1]`. -/
+theorem deriv_smoothTransition_eq_zero {t : ℝ} (ht : t < 0 ∨ 1 < t) :
     deriv Real.smoothTransition t = 0 := by
   rcases ht with ht | ht
   · have heq : Real.smoothTransition =ᶠ[𝓝 t] fun _ ↦ 0 :=
@@ -212,7 +216,8 @@ private theorem deriv_smoothTransition_eq_zero {t : ℝ} (ht : t < 0 ∨ 1 < t) 
       (eventually_gt_nhds ht).mono fun s hs ↦ Real.smoothTransition.one_of_one_le hs.le
     rw [heq.deriv_eq, deriv_const]
 
-private theorem exists_bound_deriv_smoothTransition' :
+/-- The derivative of the smooth transition is bounded. -/
+theorem exists_bound_deriv_smoothTransition' :
     ∃ L : ℝ, 0 ≤ L ∧ ∀ t, |deriv Real.smoothTransition t| ≤ L := by
   have hc : Continuous (deriv Real.smoothTransition) :=
     (Real.smoothTransition.contDiff (n := 1)).continuous_deriv le_rfl
@@ -228,17 +233,19 @@ private theorem exists_bound_deriv_smoothTransition' :
 /-! ### The core identity -/
 
 /-- **Core identity.** Let `V ∈ C¹(Ω)`, `Ω = ball x r ∩ {⟪·, ν⟫ > 0}`, agree on `Ω` with `Vb`,
-continuous on the closed half ball `B⁺`, with `-div V = g ∈ L¹(B⁺)` in `Ω` and `⟪Vb, ν⟫ = 0` on
-`ball x r ∩ flatPart ν`. Then `∫_{B⁺} ⟪Vb, ∇φ⟫ = ∫_{B⁺} g φ` for `φ ∈ C¹_c(ball x r)`. -/
-private theorem integral_inner_gradient_eq {ν x : E} {r : ℝ} (hν : ‖ν‖ = 1)
+continuous on the closed half ball `B⁺`, with `-div V = g ∈ L¹(B⁺)` in `Ω`, and let
+`φ ∈ C¹_c(ball x r)` with `φ ⟪Vb, ν⟫ = 0` on `ball x r ∩ flatPart ν` (either the conormal
+condition `⟪Vb, ν⟫ = 0` or the Dirichlet condition `φ = 0` there). Then
+`∫_{B⁺} ⟪Vb, ∇φ⟫ = ∫_{B⁺} g φ`. -/
+theorem Div.setIntegral_halfBall_inner_gradient_eq {ν x : E} {r : ℝ} (hν : ‖ν‖ = 1)
     {V Vb : E → E} {g : E → ℝ}
     (hV : ContDiffOn ℝ 1 V (ball x r ∩ openHalfSpace ν))
     (hVb : ContinuousOn Vb (halfBall ν x r))
     (hVV : ∀ y ∈ ball x r ∩ openHalfSpace ν, Vb y = V y)
     (hg : IntegrableOn g (halfBall ν x r))
     (hdiv : ∀ y ∈ ball x r ∩ openHalfSpace ν, -divergence V y = g y)
-    (hflat : ∀ y ∈ ball x r ∩ flatPart ν, ⟪Vb y, ν⟫ = 0)
-    {φ : E → ℝ} (hφ : IsTestFn (ball x r) φ) :
+    {φ : E → ℝ} (hφ : IsTestFn (ball x r) φ)
+    (hflat : ∀ y ∈ ball x r ∩ flatPart ν, φ y * ⟪Vb y, ν⟫ = 0) :
     ∫ y in halfBall ν x r, ⟪Vb y, ∇ φ y⟫ = ∫ y in halfBall ν x r, g y * φ y := by
   set Ω := ball x r ∩ openHalfSpace ν with hΩ
   set B := halfBall ν x r with hB
@@ -350,12 +357,13 @@ private theorem integral_inner_gradient_eq {ν x : E} {r : ℝ} (hν : ‖ν‖ 
       have h1 : 1 ≤ ε⁻¹ * ⟪y, ν⟫ - 1 := by rw [inv_mul_eq_div]; linarith
       change P y = s (ε⁻¹ * ⟪y, ν⟫ - 1) * P y
       rw [hs, Real.smoothTransition.one_of_one_le h1, one_mul]
-  -- `⟪Vb, ν⟫` is uniformly small near the flat part on the support of `φ`
+  -- `φ ⟪Vb, ν⟫` is uniformly small near the flat part on the support of `φ`
   have huc : ∀ η > 0, ∃ ε₁ > 0, ∀ y ∈ tsupport φ, 0 ≤ ⟪y, ν⟫ → ⟪y, ν⟫ < ε₁ →
-      |⟪Vb y, ν⟫| ≤ η := by
+      |φ y * ⟪Vb y, ν⟫| ≤ η := by
     intro η hη
     obtain ⟨r', hr', hr'φ⟩ := exists_lt_subset_ball (isClosed_tsupport φ) hφ.2.2
-    have hVbν : ContinuousOn (fun y ↦ ⟪Vb y, ν⟫) B := hVb.inner continuousOn_const
+    have hVbν : ContinuousOn (fun y ↦ φ y * ⟪Vb y, ν⟫) B :=
+      hφ.1.continuous.continuousOn.mul (hVb.inner continuousOn_const)
     obtain ⟨δ₁, hδ₁, hδ₁'⟩ := Metric.uniformContinuousOn_iff.1
       (hBc.uniformContinuousOn_of_continuous hVbν) η hη
     refine ⟨min δ₁ (r - r'), lt_min hδ₁ (by linarith), fun y hy hy0 hyε ↦ ?_⟩
@@ -377,14 +385,12 @@ private theorem integral_inner_gradient_eq {ν x : E} {r : ℝ} (hν : ‖ν‖ 
     rw [hflat y' ⟨hy'x, hy'f⟩, Real.dist_eq, sub_zero] at h
     exact h.le
   have hJ : Tendsto (fun ε ↦ ∫ y in Ω, Jf ε y) (𝓝[>] 0) (𝓝 0) := by
-    obtain ⟨Mφ, hMφ⟩ := hφ.1.continuous.bounded_above_of_compact_support hφ.2.1
-    have hMφ0 : 0 ≤ Mφ := (norm_nonneg _).trans (hMφ 0)
     set c₀ := x - ⟪x, ν⟫ • ν
     set A := volume.real (slab ν c₀ r 0 1) with hA
     have hA0 : 0 ≤ A := measureReal_nonneg
     rw [Metric.tendsto_nhds]
     intro δ hδ
-    set K := 6 * Mφ * C₁ * A + 1 with hK
+    set K := 6 * C₁ * A + 1 with hK
     have hK0 : 0 < K := by positivity
     set η := δ / (2 * K) with hη
     have hη0 : 0 < η := by positivity
@@ -399,7 +405,7 @@ private theorem integral_inner_gradient_eq {ν x : E} {r : ℝ} (hν : ‖ν‖ 
       have h2 : Continuous fun y : E ↦ ⟪y, ν⟫ := by fun_prop
       exact (measurableSet_le measurable_const h2.measurable).inter
         (measurableSet_le h2.measurable measurable_const)
-    set bnd := Mφ * (C₁ * (ε⁻¹ * η)) with hbnd
+    set bnd := C₁ * (ε⁻¹ * η) with hbnd
     have hbnd0 : 0 ≤ bnd := by positivity
     have hpt : ∀ y ∈ Ω, ‖Jf ε y‖ ≤ Sε.indicator (fun _ ↦ bnd) y := by
       intro y hy
@@ -409,10 +415,12 @@ private theorem integral_inner_gradient_eq {ν x : E} {r : ℝ} (hν : ‖ν‖ 
         · simp only [hJf, hφy, zero_mul, norm_zero]; exact hbnd0
         · have hyt : y ∈ tsupport φ := subset_tsupport _ hφy
           have hη' := hε₁' y hyt (mem_openHalfSpace.1 hy.2).le (by linarith [hyS.2])
-          simp only [hJf, norm_mul, Real.norm_eq_abs, abs_inv, abs_of_pos hε0]
-          refine mul_le_mul ?_ (mul_le_mul (hC₁ _) (mul_le_mul_of_nonneg_left hη'
-            (by positivity)) (by positivity) hC₁0) (by positivity) hMφ0
-          rw [← Real.norm_eq_abs]; exact hMφ y
+          have hJe : ‖Jf ε y‖ = |deriv s (ε⁻¹ * ⟪y, ν⟫ - 1)| * (ε⁻¹ * |φ y * ⟪Vb y, ν⟫|) := by
+            simp only [hJf, Real.norm_eq_abs, abs_mul, abs_inv, abs_of_pos hε0]
+            ring
+          rw [hJe]
+          exact mul_le_mul (hC₁ _) (mul_le_mul_of_nonneg_left hη' (by positivity))
+            (by positivity) hC₁0
       · rw [indicator_of_notMem hyS]
         have hz : deriv s (ε⁻¹ * ⟪y, ν⟫ - 1) = 0 := by
           refine deriv_smoothTransition_eq_zero ?_
@@ -445,7 +453,7 @@ private theorem integral_inner_gradient_eq {ν x : E} {r : ℝ} (hν : ‖ν‖ 
     rw [Real.dist_eq, sub_zero, ← Real.norm_eq_abs]
     calc ‖∫ y in Ω, Jf ε y‖ ≤ volume.real (Sε ∩ Ω) * bnd := hint
       _ ≤ 2 * (3 * ε) * A * bnd := mul_le_mul_of_nonneg_right hvol hbnd0
-      _ = (6 * Mφ * C₁ * A) * η := by rw [hbnd]; field_simp; ring
+      _ = (6 * C₁ * A) * η := by rw [hbnd]; field_simp; ring
       _ ≤ K * η := by gcongr; linarith
       _ = δ / 2 := by rw [hη]; field_simp
       _ < δ := by linarith
@@ -468,7 +476,7 @@ private theorem integral_inner_gradient_eq {ν x : E} {r : ℝ} (hν : ‖ν‖ 
 
 omit [FiniteDimensional ℝ E] [MeasurableSpace E] [BorelSpace E] in
 /-- If the ball misses the open half space, the closed half ball lies in the flat part. -/
-private theorem halfBall_subset_flatPart {ν x : E} {r : ℝ} (hν : ‖ν‖ = 1)
+theorem halfBall_subset_flatPart {ν x : E} {r : ℝ} (hν : ‖ν‖ = 1)
     (hx : ⟪x, ν⟫ ≤ -r) : halfBall ν x r ⊆ flatPart ν := by
   rintro y ⟨hy, hy0⟩
   have h1 : ⟪y - x, ν⟫ ≤ ‖y - x‖ := by
@@ -478,13 +486,15 @@ private theorem halfBall_subset_flatPart {ν x : E} {r : ℝ} (hν : ‖ν‖ = 
   exact le_antisymm (by linarith) (mem_halfSpace.1 hy0)
 
 omit [MeasurableSpace E] [BorelSpace E] in
-private theorem contDiffOn_gradient_of_contDiffOn_two {w : E → ℝ} {s : Set E} (hs : IsOpen s)
+/-- A `C²` function on an open set has a `C¹` gradient there. -/
+theorem contDiffOn_gradient_of_contDiffOn_two {w : E → ℝ} {s : Set E} (hs : IsOpen s)
     (hw : ContDiffOn ℝ 2 w s) : ContDiffOn ℝ 1 (∇ w) s :=
   (InnerProductSpace.toDual ℝ E).symm.contDiff.comp_contDiffOn
     (hw.fderiv_of_isOpen hs (by norm_num))
 
 omit [MeasurableSpace E] [BorelSpace E] in
-private theorem continuous_gradient_of_isTestFn {U : Set E} {φ : E → ℝ} (hφ : IsTestFn U φ) :
+/-- The gradient of a test function is continuous. -/
+theorem continuous_gradient_of_isTestFn {U : Set E} {φ : E → ℝ} (hφ : IsTestFn U φ) :
     Continuous (∇ φ) :=
   (InnerProductSpace.toDual ℝ E).symm.continuous.comp (hφ.1.continuous_fderiv one_ne_zero)
 
@@ -503,11 +513,12 @@ theorem Div.isConormalSolOn_of_strong : Div.ConormalStrongToWeakStatement E := b
   have hΩo : IsOpen (ball x r ∩ openHalfSpace ν) := isOpen_ball.inter (isOpen_openHalfSpace ν)
   have hgc : ContinuousOn gW B := continuousOn_gradientWithin_halfBall hν hr hx hw
   have hgrad := contDiffOn_gradient_of_contDiffOn_two hΩo hw2
-  have key := integral_inner_gradient_eq hν (V := fun z ↦ a z (∇ w z) - G z)
+  have key := Div.setIntegral_halfBall_inner_gradient_eq hν
+    (V := fun z ↦ a z (∇ w z) - G z)
     (Vb := fun y ↦ a y (gW y) - G y) (g := f) ((ha1.clm_apply hgrad).sub hG1)
     ((ha.clm_apply hgc).sub hG) (fun y hy ↦ by
       rw [hgW, hB, gradientWithin_halfBall_eq hy])
-    hf hdiv hflat hφ
+    hf hdiv hφ fun y hy ↦ by rw [hflat y hy, mul_zero]
   have hφc := continuous_gradient_of_isTestFn hφ
   have hi1 : IntegrableOn (fun y ↦ ⟪a y (gW y), ∇ φ y⟫) B :=
     ContinuousOn.integrableOn_compact (isCompact_halfBall ν x r)
@@ -537,12 +548,13 @@ theorem Div.isQuasilinearConormalSolOn_of_strong : Div.QuasilinearStrongToWeakSt
   have hgrad := contDiffOn_gradient_of_contDiffOn_two hΩo hw2
   have hmaps : MapsTo (∇ w) (ball x r ∩ openHalfSpace ν) U := fun z hz ↦ by
     rw [← gradientWithin_halfBall_eq hz]; exact hgU z (hΩB hz)
-  have key := integral_inner_gradient_eq hν (V := fun z ↦ Φ (∇ w z))
+  have key := Div.setIntegral_halfBall_inner_gradient_eq hν (V := fun z ↦ Φ (∇ w z))
     (Vb := fun y ↦ Φ (gW y)) (g := 0) (hΦ.comp hgrad hmaps)
     (hΦ.continuousOn.comp hgc fun y hy ↦ hgU y hy)
     (fun y hy ↦ by
       rw [hgW, hB, gradientWithin_halfBall_eq hy]) integrableOn_zero
-    (fun y hy ↦ by rw [hdiv y hy, neg_zero, Pi.zero_apply]) hflat hφ
+    (fun y hy ↦ by rw [hdiv y hy, neg_zero, Pi.zero_apply]) hφ
+    fun y hy ↦ by rw [hflat y hy, mul_zero]
   simpa using key
 
 end BasicElliptic

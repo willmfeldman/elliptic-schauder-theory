@@ -1,8 +1,8 @@
 cff-version: 1.2.0
 message: "If you use this Lean formalization, please cite it using this metadata."
 title: "elliptic-schauder-theory: Hölder spaces and flat-boundary Schauder theory in Lean"
-version: "0.2.1"
-date-released: "2026-11-24"
+version: "0.3.0"
+date-released: "2026-12-08"
 license: "Apache-2.0"
 repository-code: "https://github.com/willmfeldman/elliptic-schauder-theory"
 authors:
@@ -15,7 +15,10 @@ abstract: >-
   nondivergence form (sup-norm Campanato, conormal-compatible and Dirichlet boundary
   conditions); and C^{k+1} regularity up to the flat boundary and scaled estimates for the
   quasilinear conormal problem div Φ(∇w) = 0, including a scaled third-order boundary estimate
-  with constants uniform in the structure bounds.
+  with constants uniform in the structure bounds; the divergence-form Dirichlet problem, with
+  C^{1,α} regularity and scaled estimates on flat boundaries and up to C^{1,α} graph boundaries
+  (by flattening); and boundary C^{1,α} regularity for harmonic functions above C^{1,α} graphs,
+  with the Dirichlet problem under a uniform exterior sphere condition.
 keywords:
   - Lean
   - Mathlib

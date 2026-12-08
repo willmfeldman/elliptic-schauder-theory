@@ -29,7 +29,10 @@ parenthesization `(∫_s ⟪G, ∇φ⟫) + ∫_s f φ` of `Div.IsWeakEqOn`.)
 Main declarations:
 
 * `BasicElliptic.Div.IsWeakEqOn.comp_affine`, `BasicElliptic.Div.IsWeakSolWithin.comp_affine`: the
-  transport on a general region.
+  transport on a general region. `BasicElliptic.Div.IsWeakEqOnWith` restricts the tests by a
+  predicate (e.g. vanishing on the flat part); `IsWeakEqOnWith.comp_affine`,
+  `IsWeakEqOnWith.comp_affine_gradientWithin` and `IsWeakEqOnWith.restrict_gradientWithin` are the
+  general forms, given a transport (resp. monotonicity) hypothesis on the predicates.
 * `BasicElliptic.Div.IsWeakSolWithin.restrict`: restriction to `s' ⊆ s`, `U' ⊆ U` with
   `s ∩ U' ⊆ s'`.
 * `BasicElliptic.Div.IsConormalSolOn.comp_affine`: for half-space-preserving `M`
@@ -279,16 +282,31 @@ namespace Div
 
 variable [MeasurableSpace E] [BorelSpace E]
 
-/-- **Transport of the weak identity** under `T z = x₀ + M z`:
-`ã = M⁻¹ (a ∘ T) M⁻†`, `G̃ = M⁻¹ (G ∘ T)`, `F̃ = M† (F ∘ T)`, `f̃ = f ∘ T`, region `T⁻¹ s`, tests in
-`C¹_c(T⁻¹ U)`. -/
-theorem IsWeakEqOn.comp_affine {a : E → E →L[ℝ] E} {G : E → E} {f : E → ℝ} {F : E → E}
-    {s U : Set E} (h : IsWeakEqOn a G f F s U) (M : E ≃L[ℝ] E) (x₀ : E) :
-    IsWeakEqOn (fun z ↦ (M.symm : E →L[ℝ] E) ∘L a (x₀ + M z) ∘L adjoint (M.symm : E →L[ℝ] E))
+/-- The weak identity `∫_s ⟪a F, ∇φ⟫ = ∫_s ⟪G, ∇φ⟫ + ∫_s f φ` for every `φ ∈ C¹_c(U)` satisfying
+the extra test predicate `P` (for the Dirichlet problem: `φ = 0` on the boundary portion `Γ`).
+With `P = fun _ ↦ True` this is `Div.IsWeakEqOn`. -/
+@[expose] def IsWeakEqOnWith (P : (E → ℝ) → Prop) (a : E → E →L[ℝ] E) (G : E → E) (f : E → ℝ)
+    (F : E → E) (s U : Set E) : Prop :=
+  ∀ φ : E → ℝ, IsTestFn U φ → P φ →
+    ∫ y in s, ⟪a y (F y), ∇ φ y⟫ = (∫ y in s, ⟪G y, ∇ φ y⟫) + ∫ y in s, f y * φ y
+
+/-- With the trivial test predicate, `IsWeakEqOnWith` is `IsWeakEqOn`. -/
+theorem isWeakEqOnWith_true_iff {a : E → E →L[ℝ] E} {G : E → E} {f : E → ℝ} {F : E → E}
+    {s U : Set E} : IsWeakEqOnWith (fun _ ↦ True) a G f F s U ↔ IsWeakEqOn a G f F s U :=
+  ⟨fun h φ hφ ↦ h φ hφ trivial, fun h φ hφ _ ↦ h φ hφ⟩
+
+/-- **Transport of the weak identity with a test predicate** under `T z = x₀ + M z`:
+`ã = M⁻¹ (a ∘ T) M⁻†`, `G̃ = M⁻¹ (G ∘ T)`, `F̃ = M† (F ∘ T)`, `f̃ = f ∘ T`, region `T⁻¹ s`, tests
+in `C¹_c(T⁻¹ U)` satisfying `Q`, provided `Q (φ ∘ T)` implies `P φ`. -/
+theorem IsWeakEqOnWith.comp_affine {P Q : (E → ℝ) → Prop} {a : E → E →L[ℝ] E} {G : E → E}
+    {f : E → ℝ} {F : E → E} {s U : Set E} (h : IsWeakEqOnWith P a G f F s U) (M : E ≃L[ℝ] E)
+    (x₀ : E) (hPQ : ∀ φ : E → ℝ, Q (fun z ↦ φ (x₀ + M z)) → P φ) :
+    IsWeakEqOnWith Q
+      (fun z ↦ (M.symm : E →L[ℝ] E) ∘L a (x₀ + M z) ∘L adjoint (M.symm : E →L[ℝ] E))
       (fun z ↦ M.symm (G (x₀ + M z))) (fun z ↦ f (x₀ + M z))
       (fun z ↦ adjoint (M : E →L[ℝ] E) (F (x₀ + M z)))
       ((fun z ↦ x₀ + M z) ⁻¹' s) ((fun z ↦ x₀ + M z) ⁻¹' U) := by
-  intro ψ hψ
+  intro ψ hψ hQ
   set φ : E → ℝ := fun x ↦ ψ (-M.symm x₀ + M.symm x) with hφdef
   have hφ : IsTestFn U φ := by
     have := hψ.comp_affine M.symm (-M.symm x₀)
@@ -298,7 +316,7 @@ theorem IsWeakEqOn.comp_affine {a : E → E →L[ℝ] E} {G : E → E} {f : E �
   have hgrad : ∀ z, ∇ ψ z = adjoint (M : E →L[ℝ] E) (∇ φ (x₀ + M z)) := fun z ↦ by
     rw [hψφ]
     exact gradient_comp_affine M x₀ (hφ.1.differentiable one_ne_zero _)
-  have key := h φ hφ
+  have key := h φ hφ (hPQ φ (hψφ ▸ hQ))
   simp only [hgrad, inner_transport, inner_transport']
   have h1 : ∫ z in (fun z ↦ x₀ + M z) ⁻¹' s, ⟪a (x₀ + M z) (F (x₀ + M z)), ∇ φ (x₀ + M z)⟫ =
       |LinearMap.det (M : E →ₗ[ℝ] E)|⁻¹ • ∫ x in s, ⟪a x (F x), ∇ φ x⟫ :=
@@ -312,6 +330,44 @@ theorem IsWeakEqOn.comp_affine {a : E → E →L[ℝ] E} {G : E → E} {f : E �
     exact setIntegral_comp_affine M x₀ (fun x ↦ f x * φ x) s
   rw [h1, h2, h3, key, smul_add]
 
+/-- **Transport of the weak identity** under `T z = x₀ + M z`:
+`ã = M⁻¹ (a ∘ T) M⁻†`, `G̃ = M⁻¹ (G ∘ T)`, `F̃ = M† (F ∘ T)`, `f̃ = f ∘ T`, region `T⁻¹ s`, tests in
+`C¹_c(T⁻¹ U)`. -/
+theorem IsWeakEqOn.comp_affine {a : E → E →L[ℝ] E} {G : E → E} {f : E → ℝ} {F : E → E}
+    {s U : Set E} (h : IsWeakEqOn a G f F s U) (M : E ≃L[ℝ] E) (x₀ : E) :
+    IsWeakEqOn (fun z ↦ (M.symm : E →L[ℝ] E) ∘L a (x₀ + M z) ∘L adjoint (M.symm : E →L[ℝ] E))
+      (fun z ↦ M.symm (G (x₀ + M z))) (fun z ↦ f (x₀ + M z))
+      (fun z ↦ adjoint (M : E →L[ℝ] E) (F (x₀ + M z)))
+      ((fun z ↦ x₀ + M z) ⁻¹' s) ((fun z ↦ x₀ + M z) ⁻¹' U) :=
+  isWeakEqOnWith_true_iff.1 <|
+    (isWeakEqOnWith_true_iff.2 h).comp_affine M x₀ fun _ _ ↦ trivial
+
+/-- **Transport of the weak identity of a `C¹` function with a test predicate** under
+`T z = x₀ + M z`: if `w ∈ C¹(s)` satisfies the identity with `F = gradientWithin w s` against
+tests satisfying `P`, then `w̃ = w ∘ T` satisfies it on `T⁻¹ s` with
+`F̃ = gradientWithin w̃ (T⁻¹ s)` against tests in `C¹_c(T⁻¹ U)` satisfying `Q`, provided `Q (φ ∘ T)`
+implies `P φ` (coefficients as in `IsWeakEqOnWith.comp_affine`). -/
+theorem IsWeakEqOnWith.comp_affine_gradientWithin {P Q : (E → ℝ) → Prop}
+    {a : E → E →L[ℝ] E} {G : E → E} {f : E → ℝ} {s U : Set E} {w : E → ℝ}
+    (hw : ContDiffOn ℝ 1 w s) (h : IsWeakEqOnWith P a G f (gradientWithin w s) s U)
+    (hs : UniqueDiffOn ℝ s) (hsm : MeasurableSet s) (M : E ≃L[ℝ] E) (x₀ : E)
+    (hPQ : ∀ φ : E → ℝ, Q (fun z ↦ φ (x₀ + M z)) → P φ) :
+    IsWeakEqOnWith Q
+      (fun z ↦ (M.symm : E →L[ℝ] E) ∘L a (x₀ + M z) ∘L adjoint (M.symm : E →L[ℝ] E))
+      (fun z ↦ M.symm (G (x₀ + M z))) (fun z ↦ f (x₀ + M z))
+      (gradientWithin (fun z ↦ w (x₀ + M z)) ((fun z ↦ x₀ + M z) ⁻¹' s))
+      ((fun z ↦ x₀ + M z) ⁻¹' s) ((fun z ↦ x₀ + M z) ⁻¹' U) := by
+  intro ψ hψ hQ
+  have key := h.comp_affine M x₀ hPQ ψ hψ hQ
+  have hmeas := measurableSet_preimage_affine hsm M x₀
+  have hT := uniqueDiffOn_preimage_affine hs M x₀
+  have heq : EqOn (gradientWithin (fun z ↦ w (x₀ + M z)) ((fun z ↦ x₀ + M z) ⁻¹' s))
+      (fun z ↦ adjoint (M : E →L[ℝ] E) (gradientWithin w s (x₀ + M z)))
+      ((fun z ↦ x₀ + M z) ⁻¹' s) := fun z hz ↦
+    gradientWithin_comp_affine M x₀ ((hw.differentiableOn one_ne_zero) _ hz) (hT z hz)
+  refine Eq.trans (setIntegral_congr_fun hmeas fun z hz ↦ ?_) key
+  simp only [heq hz]
+
 /-- **Transport of a region-general weak solution** under `T z = x₀ + M z`:
 `w̃ = w ∘ T` solves the identity on `T⁻¹ s` against `C¹_c(T⁻¹ U)` with
 `ã = M⁻¹ (a ∘ T) M⁻†`, `G̃ = M⁻¹ (G ∘ T)`, `f̃ = f ∘ T` (see `IsWeakEqOn.comp_affine`). -/
@@ -321,34 +377,40 @@ theorem IsWeakSolWithin.comp_affine {a : E → E →L[ℝ] E} {G : E → E} {f :
     IsWeakSolWithin
       (fun z ↦ (M.symm : E →L[ℝ] E) ∘L a (x₀ + M z) ∘L adjoint (M.symm : E →L[ℝ] E))
       (fun z ↦ M.symm (G (x₀ + M z))) (fun z ↦ f (x₀ + M z))
-      ((fun z ↦ x₀ + M z) ⁻¹' s) ((fun z ↦ x₀ + M z) ⁻¹' U) (fun z ↦ w (x₀ + M z)) := by
-  refine ⟨h.1.comp (contDiff_const.add M.contDiff).contDiffOn (mapsTo_preimage _ _), ?_⟩
-  intro ψ hψ
-  have key := h.2.comp_affine M x₀ ψ hψ
-  have hmeas := measurableSet_preimage_affine hsm M x₀
-  have hT := uniqueDiffOn_preimage_affine hs M x₀
-  have heq : EqOn (gradientWithin (fun z ↦ w (x₀ + M z)) ((fun z ↦ x₀ + M z) ⁻¹' s))
-      (fun z ↦ adjoint (M : E →L[ℝ] E) (gradientWithin w s (x₀ + M z)))
-      ((fun z ↦ x₀ + M z) ⁻¹' s) := fun z hz ↦
-    gradientWithin_comp_affine M x₀ ((h.1.differentiableOn one_ne_zero) _ hz) (hT z hz)
-  refine Eq.trans (setIntegral_congr_fun hmeas fun z hz ↦ ?_) key
-  simp only [heq hz]
+      ((fun z ↦ x₀ + M z) ⁻¹' s) ((fun z ↦ x₀ + M z) ⁻¹' U) (fun z ↦ w (x₀ + M z)) :=
+  ⟨h.1.comp (contDiff_const.add M.contDiff).contDiffOn (mapsTo_preimage _ _),
+    isWeakEqOnWith_true_iff.1 <| (isWeakEqOnWith_true_iff.2 h.2).comp_affine_gradientWithin h.1
+      hs hsm M x₀ fun _ _ ↦ trivial⟩
+
+/-- Restriction of the weak identity of a `C¹` function, with test predicates, to a smaller
+region `s' ⊆ s` and smaller test domain `U' ⊆ U`, provided `s ∩ U' ⊆ s'` (tests supported in `U'`
+do not see `s \ s'`) and `P' φ` implies `P φ` for tests `φ ∈ C¹_c(U')`. -/
+theorem IsWeakEqOnWith.restrict_gradientWithin {P P' : (E → ℝ) → Prop} {a : E → E →L[ℝ] E}
+    {G : E → E} {f : E → ℝ} {s U s' U' : Set E} {w : E → ℝ} (hw : ContDiffOn ℝ 1 w s)
+    (h : IsWeakEqOnWith P a G f (gradientWithin w s) s U)
+    (hP : ∀ φ, IsTestFn U' φ → P' φ → P φ)
+    (hU : U' ⊆ U) (hs' : s' ⊆ s) (hss' : s ∩ U' ⊆ s') (hsm : MeasurableSet s)
+    (hs'm : MeasurableSet s') (hu : UniqueDiffOn ℝ s') :
+    IsWeakEqOnWith P' a G f (gradientWithin w s') s' U' := by
+  intro φ hφ hP'
+  have key := h φ ⟨hφ.1, hφ.2.1, hφ.2.2.trans hU⟩ (hP φ hφ hP')
+  have h0 := fun y hy ↦ hφ.eq_zero_and_gradient_eq_zero (y := y) hy
+  rw [setIntegral_eq_of_inter_subset hsm hs' hss' fun y hy ↦ by simp [(h0 y hy).2],
+    setIntegral_eq_of_inter_subset hsm hs' hss' fun y hy ↦ by simp [(h0 y hy).2],
+    setIntegral_eq_of_inter_subset hsm hs' hss' fun y hy ↦ by simp [(h0 y hy).1]] at key
+  refine Eq.trans (setIntegral_congr_fun hs'm fun y hy ↦ ?_) key
+  simp only [gradientWithin_eq_of_subset hs' (hu y hy) ((hw.differentiableOn one_ne_zero) y
+    (hs' hy))]
 
 /-- Restriction of a weak solution to a smaller region `s' ⊆ s` and smaller test domain
 `U' ⊆ U`, provided `s ∩ U' ⊆ s'` (tests supported in `U'` do not see `s \ s'`). -/
 theorem IsWeakSolWithin.restrict {a : E → E →L[ℝ] E} {G : E → E} {f : E → ℝ}
     {s U s' U' : Set E} {w : E → ℝ} (h : IsWeakSolWithin a G f s U w) (hU : U' ⊆ U)
     (hs' : s' ⊆ s) (hss' : s ∩ U' ⊆ s') (hsm : MeasurableSet s) (hs'm : MeasurableSet s')
-    (hu : UniqueDiffOn ℝ s') : IsWeakSolWithin a G f s' U' w := by
-  refine ⟨h.1.mono hs', fun φ hφ ↦ ?_⟩
-  have key := h.2 φ ⟨hφ.1, hφ.2.1, hφ.2.2.trans hU⟩
-  have h0 := fun y hy ↦ hφ.eq_zero_and_gradient_eq_zero (y := y) hy
-  rw [setIntegral_eq_of_inter_subset hsm hs' hss' fun y hy ↦ by simp [(h0 y hy).2],
-    setIntegral_eq_of_inter_subset hsm hs' hss' fun y hy ↦ by simp [(h0 y hy).2],
-    setIntegral_eq_of_inter_subset hsm hs' hss' fun y hy ↦ by simp [(h0 y hy).1]] at key
-  refine Eq.trans (setIntegral_congr_fun hs'm fun y hy ↦ ?_) key
-  simp only [gradientWithin_eq_of_subset hs' (hu y hy) ((h.1.differentiableOn one_ne_zero) y
-    (hs' hy))]
+    (hu : UniqueDiffOn ℝ s') : IsWeakSolWithin a G f s' U' w :=
+  ⟨h.1.mono hs', isWeakEqOnWith_true_iff.1 <|
+    (isWeakEqOnWith_true_iff.2 h.2).restrict_gradientWithin h.1 (fun _ _ _ ↦ trivial) hU hs' hss'
+      hsm hs'm hu⟩
 
 /-- Transport of a conormal solution to the full transported region: if `x₀ ∈ flatPart ν` and `w`
 is a conormal solution on `halfBall ν x₀ r`, then `w̃ = w ∘ T` satisfies the weak identity on

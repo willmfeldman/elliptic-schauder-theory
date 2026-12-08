@@ -28,6 +28,9 @@ Campanato bound at every point of `S = halfBall ν z ρ` up to scale `ρ₀ = (l
 with `⟪z, ν⟫ ≥ 0` have uniform
 density (`halfBall_density`), so Campanato's characterization
 (`norm_sub_le_of_campanato`) handles `|p - q| < ρ₀ / 2`, and `‖∇w‖ ≤ M₀` the other pairs.
+The proof only uses the class interface (`Div.HalfBallSolClass`, `Div.FlatDecay`):
+`dist_gradientWithin_le_of` is the generic statement, and the conormal one is its instance for
+`Div.conormalClass`.
 -/
 
 open MeasureTheory Metric Set Filter RealInnerProductSpace InnerProductSpace Module
@@ -78,27 +81,27 @@ private theorem near_far_bound {S : Set E} {F : E → E} {α Kc M' A Y θ δ M�
       _ ≤ 2 * (θ / 2) ^ (-α) * Y * dist p q ^ α := by gcongr
       _ ≤ _ := by rw [add_mul, add_mul]; linarith
 
-variable (E) in
-/-- **Quantitative local Hölder bound for `∇w` up to the flat part** (see the module
-docstring). -/
-theorem dist_gradientWithin_le_of_isConormalSolOn {α : ℝ≥0} (hα : 0 < α) (hα1 : α < 1)
-    {lam Λ : ℝ} (hlam : 0 < lam) :
-    ∃ C : ℝ, 0 ≤ C ∧ ∀ (ν z : E) (Ka KG : ℝ≥0) (Mf M₀ MG R δ ρ : ℝ) (a : E → E →L[ℝ] E)
+/-- **Quantitative local Hölder bound for `∇w` up to the flat part**, for a class `C` with flat
+decay `hflat` (see the module docstring). -/
+theorem dist_gradientWithin_le_of (C : HalfBallSolClass E) {α : ℝ≥0} (hα : 0 < α)
+    (hα1 : α < 1) {lam Λ CF : ℝ} (hlam : 0 < lam) (hCF : 0 ≤ CF)
+    (hflat : FlatDecay C α lam Λ CF) :
+    ∃ A : ℝ, 0 ≤ A ∧ ∀ (ν z : E) (Ka KG : ℝ≥0) (Mf M₀ MG R δ ρ : ℝ) (a : E → E →L[ℝ] E)
       (G : E → E) (f : E → ℝ) (w : E → ℝ),
       ‖ν‖ = 1 → 0 ≤ ⟪z, ν⟫ → 0 < δ → δ ≤ ρ → ρ + δ ≤ R →
-      IsUniformlyElliptic lam Λ a (halfBall ν z R) → IsSymmetricOn a (halfBall ν z R) →
+      IsUniformlyElliptic lam Λ a (halfBall ν z R) →
       HolderOnWith Ka α a (halfBall ν z R) → HolderOnWith KG α G (halfBall ν z R) →
       (∀ y ∈ halfBall ν z R, ‖G y‖ ≤ MG) →
       AEStronglyMeasurable f (volume.restrict (halfBall ν z R)) →
-      (∀ y ∈ halfBall ν z R, |f y| ≤ Mf) → IsConormalSolOn ν a G f z R w →
+      (∀ y ∈ halfBall ν z R, |f y| ≤ Mf) → C.Sol ν a G f z R w →
       (∀ y ∈ halfBall ν z R, ‖gradientWithin w (halfBall ν z R) y‖ ≤ M₀) →
       ∀ p ∈ halfBall ν z ρ, ∀ q ∈ halfBall ν z ρ,
         dist (gradientWithin w (halfBall ν z R) p) (gradientWithin w (halfBall ν z R) q) ≤
-          C * ((M₀ + MG) * δ ^ (-(α : ℝ)) + Ka * (M₀ + MG) + KG + Mf * δ ^ (1 - (α : ℝ))) *
+          A * ((M₀ + MG) * δ ^ (-(α : ℝ)) + Ka * (M₀ + MG) + KG + Mf * δ ^ (1 - (α : ℝ))) *
             dist p q ^ (α : ℝ) := by
   have hα' : (0 : ℝ) < α := by exact_mod_cast hα
   have hα1' : (α : ℝ) ≤ 1 := by exact_mod_cast hα1.le
-  obtain ⟨C, hC0, hcamp⟩ := campanato_patch E hα hα1 hlam
+  obtain ⟨Cp, hC0, hcamp⟩ := campanato_patch_of C hα hα1 hlam hCF hflat
   set c₀ := halfBallDensityConst E
   have hc₀ : 0 < c₀ := halfBallDensityConst_pos
   set κ := √(lam / Λ) with hκ
@@ -106,8 +109,8 @@ theorem dist_gradientWithin_le_of_isConormalSolOn {α : ℝ≥0} (hα : 0 < α) 
   set Kc := campanatoHolderConst E c₀ α
   have hKc : 0 ≤ Kc := campanatoHolderConst_nonneg hα'
   have hθα : 0 ≤ (θ / 2) ^ (-(α : ℝ)) := Real.rpow_nonneg (by positivity) _
-  refine ⟨Kc * √(C / c₀) + 2 * (θ / 2) ^ (-(α : ℝ)), by positivity, ?_⟩
-  intro ν z Ka KG Mf M₀ MG R δ ρ a G f w hν hz hδ hδρ hρR hell hsym ha hG hMG hfm hfb hw hM₀
+  refine ⟨Kc * √(Cp / c₀) + 2 * (θ / 2) ^ (-(α : ℝ)), by positivity, ?_⟩
+  intro ν z Ka KG Mf M₀ MG R δ ρ a G f w hν hz hδ hδρ hρR hell ha hG hMG hfm hfb hw hM₀
     p hp q hq
   set D := halfBall ν z R with hD
   set gW := gradientWithin w D with hgW
@@ -140,7 +143,8 @@ theorem dist_gradientWithin_le_of_isConormalSolOn {α : ℝ≥0} (hα : 0 < α) 
   have hρ₀ρ : ρ₀ ≤ ρ := (mul_le_of_le_one_left hδ.le hθ1).trans hδρ
   have hSD : S ⊆ D := inter_subset_inter_left _ (closedBall_subset_closedBall (by linarith))
   have hxR : -R < ⟪z, ν⟫ := by linarith
-  have hgradc : ContinuousOn gW D := continuousOn_gradientWithin_halfBall hν (by linarith) hxR hw.1
+  have hgradc : ContinuousOn gW D :=
+    continuousOn_gradientWithin_halfBall hν (by linarith) hxR (C.contDiffOn hw)
   -- the uniform Campanato bound
   set X := N ^ 2 * δ ^ (-(2 * (α : ℝ))) + (Ka : ℝ) ^ 2 * N ^ 2 + (KG : ℝ) ^ 2 +
     Mf ^ 2 * δ ^ (2 - 2 * (α : ℝ)) with hX
@@ -149,7 +153,7 @@ theorem dist_gradientWithin_le_of_isConormalSolOn {α : ℝ≥0} (hα : 0 < α) 
     have := Real.rpow_nonneg hδ.le (2 - 2 * (α : ℝ))
     positivity
   have hdens : HasDensity S c₀ ρ₀ := (halfBall_density hν hρ hz).mono_scale hρ₀ρ
-  set M' := √(C * X / c₀)
+  set M' := √(Cp * X / c₀)
   have hM' : 0 ≤ M' := Real.sqrt_nonneg _
   have hcampS : IsCampanatoOn S gW α M' ρ₀ := by
     intro x₀ hx₀ r hr
@@ -157,7 +161,7 @@ theorem dist_gradientWithin_le_of_isConormalSolOn {α : ℝ≥0} (hα : 0 < α) 
     have hx₀D : x₀ ∈ D := hSD hx₀
     have hroom : dist x₀ z + δ ≤ R := by linarith [(mem_halfBall.1 hx₀).1]
     have hrt : r ≤ lam / Λ / 4 * δ := by rw [← hκsq]; exact hr.2
-    have hint := hcamp ν z Ka KG Mf M₀ MG R δ a G f w hν hδ hell hsym ha hG hMG hfm hfb hw hM₀
+    have hint := hcamp ν z Ka KG Mf M₀ MG R δ a G f w hν hδ hell ha hG hMG hfm hfb hw hM₀
       x₀ hx₀D hroom S (measurableSet_halfBall ν z ρ) (halfBall_subset_halfSpace ν z ρ) r hr0 hrt
     have hvol : c₀ * r ^ finrank ℝ E ≤ volume.real (ball x₀ r ∩ S) := hdens x₀ hx₀ r hr
     have hvol0 : 0 < c₀ * r ^ finrank ℝ E := by positivity
@@ -168,12 +172,12 @@ theorem dist_gradientWithin_le_of_isConormalSolOn {α : ℝ≥0} (hα : 0 < α) 
       rw [Real.rpow_add hr0, Real.rpow_natCast]
     calc (volume.real (ball x₀ r ∩ S))⁻¹ *
           ∫ y in ball x₀ r ∩ S, ‖gW y - ⨍ z in ball x₀ r ∩ S, gW z‖ ^ 2
-        ≤ (c₀ * r ^ finrank ℝ E)⁻¹ * (C * r ^ ((finrank ℝ E : ℝ) + 2 * α) * X) := by
+        ≤ (c₀ * r ^ finrank ℝ E)⁻¹ * (Cp * r ^ ((finrank ℝ E : ℝ) + 2 * α) * X) := by
           gcongr
       _ = M' ^ 2 * r ^ (2 * (α : ℝ)) := by
           rw [Real.sq_sqrt (by positivity), hrb]
           field_simp
-  have hM'Y : M' ≤ √(C / c₀) * Y := by
+  have hM'Y : M' ≤ √(Cp / c₀) * Y := by
     have hXY : √X ≤ Y := by
       have e1 : (N * δ ^ (-(α : ℝ))) ^ 2 = N ^ 2 * δ ^ (-(2 * (α : ℝ))) := by
         rw [mul_pow, ← Real.rpow_mul_natCast hδ.le]; congr 2; push_cast; ring
@@ -183,10 +187,10 @@ theorem dist_gradientWithin_le_of_isConormalSolOn {α : ℝ≥0} (hα : 0 < α) 
       have := sqrt_sum_four_sq_le (by positivity : 0 ≤ N * δ ^ (-(α : ℝ)))
         (by positivity : 0 ≤ (Ka : ℝ) * N) (KG.2) (by positivity : 0 ≤ Mf * δ ^ (1 - (α : ℝ)))
       rwa [e1, e2, e3] at this
-    calc M' = √(C / c₀) * √X := by
+    calc M' = √(Cp / c₀) * √X := by
           rw [← Real.sqrt_mul (by positivity)]
           exact congrArg Real.sqrt (by ring)
-      _ ≤ √(C / c₀) * Y := mul_le_mul_of_nonneg_left hXY (Real.sqrt_nonneg _)
+      _ ≤ √(Cp / c₀) * Y := mul_le_mul_of_nonneg_left hXY (Real.sqrt_nonneg _)
   have hSc : IsCompact S := isCompact_halfBall ν z ρ
   have hgS : ContinuousOn gW S := hgradc.mono hSD
   refine near_far_bound hα' hKc hM' hY0 hθpos hδ hM₀0 (fun p hp q hq hpq ↦ by
@@ -199,5 +203,29 @@ theorem dist_gradientWithin_le_of_isConormalSolOn {α : ℝ≥0} (hα : 0 < α) 
     mul_le_mul_of_nonneg_right (by linarith) hδa
   rw [hY]
   linarith [NNReal.coe_nonneg KG]
+
+variable (E) in
+/-- **Quantitative local Hölder bound for `∇w` up to the flat part** (see the module
+docstring). -/
+theorem dist_gradientWithin_le_of_isConormalSolOn {α : ℝ≥0} (hα : 0 < α) (hα1 : α < 1)
+    {lam Λ : ℝ} (hlam : 0 < lam) :
+    ∃ C : ℝ, 0 ≤ C ∧ ∀ (ν z : E) (Ka KG : ℝ≥0) (Mf M₀ MG R δ ρ : ℝ) (a : E → E →L[ℝ] E)
+      (G : E → E) (f : E → ℝ) (w : E → ℝ),
+      ‖ν‖ = 1 → 0 ≤ ⟪z, ν⟫ → 0 < δ → δ ≤ ρ → ρ + δ ≤ R →
+      IsUniformlyElliptic lam Λ a (halfBall ν z R) → IsSymmetricOn a (halfBall ν z R) →
+      HolderOnWith Ka α a (halfBall ν z R) → HolderOnWith KG α G (halfBall ν z R) →
+      (∀ y ∈ halfBall ν z R, ‖G y‖ ≤ MG) →
+      AEStronglyMeasurable f (volume.restrict (halfBall ν z R)) →
+      (∀ y ∈ halfBall ν z R, |f y| ≤ Mf) → IsConormalSolOn ν a G f z R w →
+      (∀ y ∈ halfBall ν z R, ‖gradientWithin w (halfBall ν z R) y‖ ≤ M₀) →
+      ∀ p ∈ halfBall ν z ρ, ∀ q ∈ halfBall ν z ρ,
+        dist (gradientWithin w (halfBall ν z R) p) (gradientWithin w (halfBall ν z R) q) ≤
+          C * ((M₀ + MG) * δ ^ (-(α : ℝ)) + Ka * (M₀ + MG) + KG + Mf * δ ^ (1 - (α : ℝ))) *
+            dist p q ^ (α : ℝ) := by
+  obtain ⟨CF, hCF, hflat⟩ := exists_flatDecay_conormalClass (E := E) hα hα1 (Λ := Λ) hlam
+  obtain ⟨A, hA, h⟩ := dist_gradientWithin_le_of _ hα hα1 hlam hCF hflat
+  exact ⟨A, hA, fun ν z Ka KG Mf M₀ MG R δ ρ a G f w hν hz hδ hδρ hρR hell hsym ha hG hMG hfm
+    hfb hw ↦ h ν z Ka KG Mf M₀ MG R δ ρ a G f w hν hz hδ hδρ hρR hell ha hG hMG hfm hfb
+      ⟨hsym, hw⟩⟩
 
 end BasicElliptic.Div

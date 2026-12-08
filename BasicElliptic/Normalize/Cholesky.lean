@@ -25,7 +25,8 @@ Let `a₀ : E →L[ℝ] E` be symmetric with `lam ‖ξ‖² ≤ ⟪a₀ ξ, ξ�
   `⟪M z, ν⟫ = m ⟪z, ν⟫` with `√lam ≤ m ≤ √Λ`, so `M` and `M⁻¹` preserve `halfSpace ν` and
   `flatPart ν`, and the conormal direction `a₀ ν = m M ν` is sent by `M⁻¹` to `m ν`.
 * `BasicElliptic.symPart`, `BasicElliptic.skewPart`: for a nonsymmetric `a₀` one normalizes
-  with the symmetric part; `exists_sqrt_symPart` records `M⁻¹ a₀ M⁻† = I + K` with `K` skew.
+  with the symmetric part; `exists_sqrt_symPart` records `M⁻¹ a₀ M⁻† = I + K` with `K` skew,
+  and `exists_halfSpace_sqrt_symPart` is its half-space-preserving version.
 * `BasicElliptic.normalizeCoeff M a z = M⁻¹ ∘ a (x₀ + M z) ∘ M⁻†` and its ellipticity bounds
   `isUniformlyElliptic_normalizeCoeff`.
 
@@ -270,6 +271,30 @@ theorem exists_sqrt_symPart {a₀ : E →L[ℝ] E} {lam Λ : ℝ} (hlam : 0 < la
   obtain ⟨M, hM, -, hMn, hMn'⟩ := exists_sqrt hlam (isSymmetric_symPart a₀)
     (fun ξ ↦ (inner_symPart_self a₀ ξ).symm ▸ hell ξ) ((norm_symPart_le a₀).trans hbd)
   refine ⟨M, hM, hMn, hMn', ?_, ?_⟩
+  · rw [← symm_comp_comp_adjoint_symm_eq_one hM]
+    conv_lhs => rw [← symPart_add_skewPart a₀]
+    rw [add_comp, comp_add]
+  · rw [adjoint_comp, adjoint_comp, adjoint_adjoint, adjoint_skewPart]
+    ext; simp
+
+
+/-- **Half-space-preserving normalization of a nonsymmetric coefficient**. If
+`lam ‖ξ‖² ≤ ⟪a₀ ξ, ξ⟫` and `‖a₀‖ ≤ Λ` (no symmetry) and `‖ν‖ = 1`, there is `M` with
+`M M† = symPart a₀` and `⟪M z, ν⟫ = m ⟪z, ν⟫` for some `m ∈ [√lam, √Λ]` (so `M` and `M⁻¹` preserve
+`halfSpace ν` and `flatPart ν`), `‖M‖ ≤ √Λ`, `‖M⁻¹‖ ≤ 1 / √lam`, and `M⁻¹ a₀ M⁻† = I + K` with
+`K = M⁻¹ (skewPart a₀) M⁻†` skew (`K† = -K`). -/
+theorem exists_halfSpace_sqrt_symPart {a₀ : E →L[ℝ] E} {ν : E} (hν : ‖ν‖ = 1) {lam Λ : ℝ}
+    (hlam : 0 < lam) (hell : ∀ ξ, lam * ‖ξ‖ ^ 2 ≤ ⟪a₀ ξ, ξ⟫) (hbd : ‖a₀‖ ≤ Λ) :
+    ∃ M : E ≃L[ℝ] E, (M : E →L[ℝ] E) ∘L adjoint (M : E →L[ℝ] E) = symPart a₀ ∧
+      (∃ m, √lam ≤ m ∧ m ≤ √Λ ∧ ∀ z, ⟪M z, ν⟫ = m * ⟪z, ν⟫) ∧
+      ‖(M : E →L[ℝ] E)‖ ≤ √Λ ∧ ‖(M.symm : E →L[ℝ] E)‖ ≤ 1 / √lam ∧
+      (M.symm : E →L[ℝ] E) ∘L a₀ ∘L adjoint (M.symm : E →L[ℝ] E) =
+        1 + (M.symm : E →L[ℝ] E) ∘L skewPart a₀ ∘L adjoint (M.symm : E →L[ℝ] E) ∧
+      adjoint ((M.symm : E →L[ℝ] E) ∘L skewPart a₀ ∘L adjoint (M.symm : E →L[ℝ] E)) =
+        -((M.symm : E →L[ℝ] E) ∘L skewPart a₀ ∘L adjoint (M.symm : E →L[ℝ] E)) := by
+  obtain ⟨M, hM, hm, hMn, hMn'⟩ := exists_halfSpace_sqrt hν hlam (isSymmetric_symPart a₀)
+    (fun ξ ↦ (inner_symPart_self a₀ ξ).symm ▸ hell ξ) ((norm_symPart_le a₀).trans hbd)
+  refine ⟨M, hM, hm, hMn, hMn', ?_, ?_⟩
   · rw [← symm_comp_comp_adjoint_symm_eq_one hM]
     conv_lhs => rw [← symPart_add_skewPart a₀]
     rw [add_comp, comp_add]

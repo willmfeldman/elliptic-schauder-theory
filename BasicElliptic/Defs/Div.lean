@@ -36,6 +36,11 @@ measure, so the choice of Haar measure is immaterial.
 * `BasicElliptic.Div.IsWeakSolOn a G f U w`: the interior notion on an open `U` (`F = ∇w`).
 * `BasicElliptic.Div.IsConormalSolOn ν a G f x r w`: the conormal notion on the closed half ball
   `halfBall ν x r`; the tests are `C¹_c(ball x r)` and need **not** vanish on the flat part.
+* `BasicElliptic.Div.IsDirichletSolWithin a G f g s Γ U w`: `w ∈ C¹(s)`, `w = g` on `s ∩ Γ`, and
+  the weak identity over `s` against tests in `C¹_c(U)` that vanish on `Γ` (region-general).
+* `BasicElliptic.Div.IsDirichletSolOn ν a G f g x r w`: the Dirichlet notion on the closed half
+  ball `halfBall ν x r`, with `w = g` on the flat part; the tests are `C¹_c(ball x r)` and vanish
+  on the flat part (they need not be supported in the open half ball).
 * `BasicElliptic.Div.IsWeakSolOnField a G f U w F`: interior weak solution with an explicit
   gradient field `F` (`w` has gradient `F y` at a.e. `y ∈ U`); for Lipschitz, piecewise-`C¹`
   functions such as even reflections.
@@ -90,6 +95,24 @@ need not vanish on the flat part; for smooth data this encodes `-div (a ∇w - G
 def IsConormalSolOn (ν : E) (a : E → E →L[ℝ] E) (G : E → E) (f : E → ℝ) (x : E) (r : ℝ)
     (w : E → ℝ) : Prop :=
   IsWeakSolWithin a G f (halfBall ν x r) (ball x r) w
+
+/-- Region-general Dirichlet weak solution: `w ∈ C¹(s)` (derivatives within `s`), `w = g` on
+`s ∩ Γ`, and the weak identity `∫_s ⟪a ∇w, ∇φ⟫ = ∫_s ⟪G, ∇φ⟫ + ∫_s f φ` with
+`∇w = gradientWithin w s` for every `φ ∈ C¹_c(U)` vanishing on `Γ`. For smooth data this encodes
+`-div (a ∇w - G) = f` in the interior of `s` and the Dirichlet condition `w = g` on `s ∩ Γ`. -/
+def IsDirichletSolWithin (a : E → E →L[ℝ] E) (G : E → E) (f g : E → ℝ) (s Γ U : Set E)
+    (w : E → ℝ) : Prop :=
+  ContDiffOn ℝ 1 w s ∧ (∀ y ∈ s ∩ Γ, w y = g y) ∧
+    ∀ φ : E → ℝ, IsTestFn U φ → (∀ y ∈ Γ, φ y = 0) →
+      ∫ y in s, ⟪a y (gradientWithin w s y), ∇ φ y⟫ =
+        (∫ y in s, ⟪G y, ∇ φ y⟫) + ∫ y in s, f y * φ y
+
+/-- Dirichlet weak solution on the closed half ball `B_r⁺ = halfBall ν x r`: `w ∈ C¹(B_r⁺)`,
+`w = g` on `B_r⁺ ∩ flatPart ν`, and the weak identity over `B_r⁺` for every `φ ∈ C¹_c(ball x r)`
+vanishing on `flatPart ν`. -/
+def IsDirichletSolOn (ν : E) (a : E → E →L[ℝ] E) (G : E → E) (f g : E → ℝ) (x : E) (r : ℝ)
+    (w : E → ℝ) : Prop :=
+  IsDirichletSolWithin a G f g (halfBall ν x r) (flatPart ν) (ball x r) w
 
 /-- Interior weak solution with an explicit gradient field `F`: `w` has gradient
 `F y` at almost every `y ∈ U`, and `F` satisfies the weak identity on `U` against `C¹_c(U)`. This

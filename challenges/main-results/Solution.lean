@@ -10,12 +10,17 @@ public import BasicElliptic.Campanato.Holder
 public import BasicElliptic.Nondiv.Interior.Main
 public import BasicElliptic.Nondiv.Boundary.Main
 public import BasicElliptic.Poly.Bridge
+public import BasicElliptic.Div.Dirichlet.Main
+public import BasicElliptic.Div.Dirichlet.StrongToWeak
+public import BasicElliptic.Harmonic.Graph.Main
+public import BasicElliptic.Div.Graph.Main
 
 /-!
 # Solution: the headline theorems (divergence and nondivergence form)
 
-Discharges the challenge statements by the library theorems `Div.contDiffHolderOn_one_of_isWeakSolution E`, `Div.c1Holder_ball_estimate E`, `Div.contDiffHolderOn_one_halfBall_of_isConormalSolution E`, `Div.c1Holder_halfBall_estimate E`, `Div.isConormalSolOn_of_strong E`, `Div.isQuasilinearConormalSolOn_of_strong E`, `Div.IsConormalSolOn.evenReflect E`, `Div.contDiffHolderOn_two_halfBall_of_c1Holder_coeff E`, `fun k ↦ Div.contDiffOn_halfBall_of_quasilinear_conormal E k`, `Div.quasilinear_conormal_estimate E`, `holderOnWith_of_campanato (E := E) V`, `Nondiv.contDiffHolderOn_two_of_isSolution E`, `Nondiv.schauder_ball_estimate E`, `Nondiv.schauder_halfBall_conormal E`, `Nondiv.schauder_halfBall_dirichlet E`, `contDiffHolderOn_two_of_polyApprox E`, whose types are the
-library's `…Statement` definitions; the statements below are their unfolded forms.
+Discharges the challenge statements by the library theorems `Div.contDiffHolderOn_one_of_isWeakSolution E`, `Div.c1Holder_ball_estimate E`, `Div.contDiffHolderOn_one_halfBall_of_isConormalSolution E`, `Div.c1Holder_halfBall_estimate E`, `Div.isConormalSolOn_of_strong E`, `Div.isQuasilinearConormalSolOn_of_strong E`, `Div.IsConormalSolOn.evenReflect E`, `Div.contDiffHolderOn_two_halfBall_of_c1Holder_coeff E`, `fun k ↦ Div.contDiffOn_halfBall_of_quasilinear_conormal E k`, `Div.quasilinear_conormal_estimate E`, `holderOnWith_of_campanato (E := E) V`, `Nondiv.contDiffHolderOn_two_of_isSolution E`, `Nondiv.schauder_ball_estimate E`, `Nondiv.schauder_halfBall_conormal E`, `Nondiv.schauder_halfBall_dirichlet E`, `contDiffHolderOn_two_of_polyApprox E`, `Div.contDiffHolderOn_one_halfBall_of_isDirichletSolution E`, `Div.c1Holder_halfBall_dirichlet_estimate E`, `Div.isDirichletSolOn_of_strong E`, `Graph.harmonic_c1Holder_graph`, `Graph.harmonic_dirichlet_graph`, `Div.c1Holder_graph_dirichlet E`, whose types are the
+library's `…Statement` definitions (the two `Graph.` theorems have no `…Statement` form and are stated
+in full in the library); the statements below are their unfolded forms.
 
 ## References
 
@@ -346,5 +351,171 @@ theorem challenge_contDiffHolderOn_two_of_polyApprox
           A * dist q p ^ (2 + (α : ℝ))) →
       ContDiffHolderOn 2 α u S ∧ ∀ p ∈ S, fderivWithin ℝ u S p = P1 p :=
   contDiffHolderOn_two_of_polyApprox E
+
+/-- Challenge: **Dirichlet flat-boundary `C^{1,α}` regularity, divergence form** (Giaquinta–Martinazzi;
+Gilbarg–Trudinger Thm 8.33, in the `C¹`-weak setting). A Dirichlet weak solution `w ∈ C¹(B_r⁺)` of
+`-div (a ∇w - G) = f` with `w = g` on the flat part, `a` uniformly elliptic (not necessarily
+symmetric) and `C^α`, `G ∈ C^α`, `f` bounded and measurable, and `g ∈ C^{1,α}(B_r⁺)`, is `C^{1,α}`
+on `B_{r/2}⁺`. -/
+theorem challenge_c1Holder_halfBall_dirichlet
+    (E : Type*) [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E]
+    [MeasurableSpace E] [BorelSpace E] :
+    ∀ (α : ℝ≥0), 0 < α → α < 1 →
+  ∀ (ν x : E) (r lam Λ : ℝ) (Ka KG : ℝ≥0) (Mf : ℝ) (a : E → E →L[ℝ] E) (G : E → E)
+    (f g w : E → ℝ),
+    ‖ν‖ = 1 → 0 < r → -r < ⟪x, ν⟫ → 0 < lam →
+    IsUniformlyElliptic lam Λ a (halfBall ν x r) →
+    HolderOnWith Ka α a (halfBall ν x r) → HolderOnWith KG α G (halfBall ν x r) →
+    AEStronglyMeasurable f (volume.restrict (halfBall ν x r)) →
+    (∀ y ∈ halfBall ν x r, |f y| ≤ Mf) →
+    ContDiffHolderOn 1 α g (halfBall ν x r) →
+    Div.IsDirichletSolOn ν a G f g x r w →
+    ContDiffHolderOn 1 α w (halfBall ν x (r / 2)) :=
+  Div.contDiffHolderOn_one_halfBall_of_isDirichletSolution E
+
+/-- Challenge: **scaled Dirichlet flat-boundary `C^{1,α}` estimate, divergence form**
+(Giaquinta–Martinazzi, scaled):
+`r |∇w(x)| + r^{1+α} [∇w]_{α, B_{r/2}⁺}
+  ≤ C (osc_{B_r⁺} w + r^{1+α} [G]_α + r^{1+α} [∇g]_α + r ‖∇g‖_∞ + r² ‖f‖_∞)`,
+with `C = C(E, α, lam, Λ, K)` whenever `[a]_{α, B_r⁺} r^α ≤ K`. -/
+theorem challenge_c1Holder_halfBall_dirichlet_estimate
+    (E : Type*) [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E]
+    [MeasurableSpace E] [BorelSpace E] :
+    ∀ (α : ℝ≥0), 0 < α → α < 1 → ∀ (lam Λ K : ℝ), 0 < lam →
+  ∃ C : ℝ, ∀ (ν x : E) (r : ℝ) (Ka KG Kg : ℝ≥0) (Mg Mf : ℝ) (a : E → E →L[ℝ] E)
+    (G : E → E) (f g w : E → ℝ),
+    ‖ν‖ = 1 → 0 < r → -r < ⟪x, ν⟫ →
+    IsUniformlyElliptic lam Λ a (halfBall ν x r) →
+    HolderOnWith Ka α a (halfBall ν x r) → (Ka : ℝ) * r ^ (α : ℝ) ≤ K →
+    HolderOnWith KG α G (halfBall ν x r) →
+    AEStronglyMeasurable f (volume.restrict (halfBall ν x r)) →
+    (∀ y ∈ halfBall ν x r, |f y| ≤ Mf) →
+    ContDiffOn ℝ 1 g (halfBall ν x r) →
+    HolderOnWith Kg α (fderivWithin ℝ g (halfBall ν x r)) (halfBall ν x r) →
+    (∀ y ∈ halfBall ν x r, ‖fderivWithin ℝ g (halfBall ν x r) y‖ ≤ Mg) →
+    Div.IsDirichletSolOn ν a G f g x r w →
+    r * ‖fderivWithin ℝ w (halfBall ν x r) x‖ +
+        r ^ (1 + (α : ℝ)) *
+          holderSeminormOn α (fderivWithin ℝ w (halfBall ν x r)) (halfBall ν x (r / 2)) ≤
+      C * (regionOsc w (halfBall ν x r) + r ^ (1 + (α : ℝ)) * KG +
+        r ^ (1 + (α : ℝ)) * Kg + r * Mg + r ^ 2 * Mf) :=
+  Div.c1Holder_halfBall_dirichlet_estimate E
+
+/-- Challenge: **strong ⇒ weak, linear Dirichlet problem**. If `w ∈ C¹(halfBall ν x r) ∩ C²(B_r⁺)`
+(open half ball), `a, G` are continuous on the closed half ball and `C¹` on the open one, `f` is
+integrable on the half ball, `-div (a ∇w - G) = f` pointwise in the open half ball and `w = g` on
+the flat part, then `w` is a Dirichlet weak solution. -/
+theorem challenge_isDirichletSolOn_of_strong
+    (E : Type*) [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E]
+    [MeasurableSpace E] [BorelSpace E] :
+    ∀ (ν x : E) (r : ℝ) (a : E → E →L[ℝ] E) (G : E → E) (f g w : E → ℝ),
+    ‖ν‖ = 1 → 0 < r →
+    ContDiffOn ℝ 1 w (halfBall ν x r) → ContDiffOn ℝ 2 w (ball x r ∩ openHalfSpace ν) →
+    ContinuousOn a (halfBall ν x r) → ContDiffOn ℝ 1 a (ball x r ∩ openHalfSpace ν) →
+    ContinuousOn G (halfBall ν x r) → ContDiffOn ℝ 1 G (ball x r ∩ openHalfSpace ν) →
+    IntegrableOn f (halfBall ν x r) →
+    (∀ y ∈ ball x r ∩ openHalfSpace ν, -divergence (fun z ↦ a z (∇ w z) - G z) y = f y) →
+    (∀ y ∈ halfBall ν x r ∩ flatPart ν, w y = g y) →
+    Div.IsDirichletSolOn ν a G f g x r w :=
+  Div.isDirichletSolOn_of_strong E
+
+/-- Challenge: **boundary `C^{1,α}` regularity and estimate for harmonic functions above a
+`C^{1,α}` graph** (Gilbarg–Trudinger Cor. 8.36 shape, continuous solutions). There is
+`C = C(E, α, K, L)` such that if `u` is continuous on `closure (supergraph e f) ∩ closedBall x₀ r`,
+harmonic in `supergraph e f ∩ ball x₀ r` and equal to `g` on the graph, then on
+`S = closure (supergraph e f) ∩ closedBall x₀ (r / 2)` the within-`T` derivative
+(`T = closure (supergraph e f) ∩ ball x₀ r`) is a derivative, is continuous and `α`-Hölder, and
+`r ‖Du‖ + r^{1+α} [Du]_α ≤ C (osc u + r Mg' + r^{1+α} Mg)`. -/
+theorem challenge_harmonic_c1Holder_graph
+    (E : Type*) [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E] :
+    ∀ (α : ℝ≥0), 0 < α → α < 1 → ∀ (K L : ℝ), 0 ≤ K → 0 ≤ L →
+    ∃ C : ℝ, ∀ (e x₀ : E) (r : ℝ) (f g u : E → ℝ) (Mf Mg : ℝ≥0) (Mg' : ℝ),
+      ‖e‖ = 1 → 0 < r → Differentiable ℝ f → HolderWith Mf α (fderiv ℝ f) →
+      (∀ y, ‖fderiv ℝ f y‖ ≤ L) → (Mf : ℝ) * r ^ (α : ℝ) ≤ K →
+      Differentiable ℝ g → HolderWith Mg α (fderiv ℝ g) →
+      (∀ y ∈ closedBall x₀ r, ‖fderiv ℝ g y‖ ≤ Mg') →
+      ContinuousOn u (closure (Graph.supergraph e f) ∩ closedBall x₀ r) →
+      InnerProductSpace.HarmonicOnNhd u (Graph.supergraph e f ∩ ball x₀ r) →
+      (∀ y ∈ Graph.graph e f ∩ ball x₀ r, u y = g y) →
+      let S := closure (Graph.supergraph e f) ∩ closedBall x₀ (r / 2)
+      let T := closure (Graph.supergraph e f) ∩ ball x₀ r
+      (∀ p ∈ S, HasFDerivWithinAt u (fderivWithin ℝ u T p) T p) ∧
+      ContinuousOn (fderivWithin ℝ u T) S ∧
+      (∃ H : ℝ≥0, HolderOnWith H α (fderivWithin ℝ u T) S) ∧
+      ∀ p ∈ S, r * ‖fderivWithin ℝ u T p‖ +
+          r ^ (1 + (α : ℝ)) * holderSeminormOn α (fderivWithin ℝ u T) S ≤
+        C * (regionOsc u (closure (Graph.supergraph e f) ∩ closedBall x₀ r) + r * Mg' +
+          r ^ (1 + (α : ℝ)) * Mg) :=
+  fun α hα0 hα1 K L hK hL ↦ Graph.harmonic_c1Holder_graph α hα0 hα1 K L hK hL
+
+/-- Challenge: **Dirichlet problem with `C^{1,α}` regularity at graph portions of the boundary.**
+There is `C = C(E, α, K, L)` such that: if `U` is bounded, open, with a uniform exterior sphere,
+and `g` is Lipschitz on `closure U`, then there is `h`, continuous on `closure U`, harmonic in `U`,
+with `h = g` on `frontier U`, which at every graph portion
+`U ∩ ball x₀ R = supergraph e f ∩ ball x₀ R` (`r < R`) where `g` has `α`-Hölder derivative
+satisfies the conclusion of the previous challenge on `ball x₀ r`. -/
+theorem challenge_harmonic_dirichlet_graph
+    (E : Type*) [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E] :
+    ∀ (α : ℝ≥0), 0 < α → α < 1 → ∀ (K L : ℝ), 0 ≤ K → 0 ≤ L →
+    ∃ C : ℝ, ∀ (U : Set E) (g : E → ℝ) (Kg : ℝ≥0), IsOpen U → Bornology.IsBounded U →
+      UniformExteriorSphereOn U → LipschitzOnWith Kg g (closure U) →
+      ∃ h : E → ℝ, ContinuousOn h (closure U) ∧ InnerProductSpace.HarmonicOnNhd h U ∧
+        (∀ x ∈ frontier U, h x = g x) ∧
+        ∀ (e x₀ : E) (r R : ℝ) (f : E → ℝ) (Mf Mg : ℝ≥0) (Mg' : ℝ),
+          r < R → U ∩ ball x₀ R = Graph.supergraph e f ∩ ball x₀ R →
+          ‖e‖ = 1 → 0 < r → Differentiable ℝ f → HolderWith Mf α (fderiv ℝ f) →
+          (∀ y, ‖fderiv ℝ f y‖ ≤ L) → (Mf : ℝ) * r ^ (α : ℝ) ≤ K →
+          Differentiable ℝ g → HolderWith Mg α (fderiv ℝ g) →
+          (∀ y ∈ closedBall x₀ r, ‖fderiv ℝ g y‖ ≤ Mg') →
+          let S := closure (Graph.supergraph e f) ∩ closedBall x₀ (r / 2)
+          let T := closure (Graph.supergraph e f) ∩ ball x₀ r
+          (∀ p ∈ S, HasFDerivWithinAt h (fderivWithin ℝ h T p) T p) ∧
+          ContinuousOn (fderivWithin ℝ h T) S ∧
+          (∃ H : ℝ≥0, HolderOnWith H α (fderivWithin ℝ h T) S) ∧
+          ∀ p ∈ S, r * ‖fderivWithin ℝ h T p‖ +
+              r ^ (1 + (α : ℝ)) * holderSeminormOn α (fderivWithin ℝ h T) S ≤
+            C * (regionOsc h (closure (Graph.supergraph e f) ∩ closedBall x₀ r) + r * Mg' +
+              r ^ (1 + (α : ℝ)) * Mg) :=
+  fun α hα0 hα1 K L hK hL ↦ Graph.harmonic_dirichlet_graph α hα0 hα1 K L hK hL
+
+/-- Challenge: **Dirichlet `C^{1,α}` regularity and scaled estimate up to a `C^{1,α}` graph
+portion, divergence form** (Gilbarg–Trudinger Cor. 8.36 shape, for `C¹` weak solutions). On
+`T = closure (supergraph e γ) ∩ ball x r` (nonempty), with `γ ∈ C^{1,α}` of slope `≤ L` and
+`[∇γ]_α r^α ≤ Kγ`: `∇w` is `α`-Hölder on `S = closure (supergraph e γ) ∩ closedBall x (r/2)`, and
+`r |∇w| ≤ C Z` on `S`, `r^{1+α} [∇w]_{α,S} ≤ C Z`, where
+`Z = osc_T w + r^{1+α} ([G]_α + [∇g]_α) + r (‖G‖_∞ + ‖∇g‖_∞) + r² ‖f‖_∞`. -/
+theorem challenge_c1Holder_graph_dirichlet
+    (E : Type*) [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E]
+    [MeasurableSpace E] [BorelSpace E] :
+    ∀ (α : ℝ≥0), 0 < α → α < 1 → ∀ (lam Λ K L Kγ : ℝ), 0 < lam →
+    ∃ C : ℝ, ∀ (e x : E) (r : ℝ) (γ : E → ℝ) (Mγ Ka KG Kg : ℝ≥0) (MG Mg Mf : ℝ)
+      (a : E → E →L[ℝ] E) (G : E → E) (f g w : E → ℝ),
+      ‖e‖ = 1 → 0 < r →
+      ContDiff ℝ 1 γ → HolderWith Mγ α (fderiv ℝ γ) → (∀ y, ‖fderiv ℝ γ y‖ ≤ L) →
+      (Mγ : ℝ) * r ^ (α : ℝ) ≤ Kγ →
+      IsUniformlyElliptic lam Λ a (closure (Graph.supergraph e γ) ∩ ball x r) →
+      HolderOnWith Ka α a (closure (Graph.supergraph e γ) ∩ ball x r) →
+      (Ka : ℝ) * r ^ (α : ℝ) ≤ K →
+      HolderOnWith KG α G (closure (Graph.supergraph e γ) ∩ ball x r) →
+      (∀ y ∈ closure (Graph.supergraph e γ) ∩ ball x r, ‖G y‖ ≤ MG) →
+      AEStronglyMeasurable f (volume.restrict (closure (Graph.supergraph e γ) ∩ ball x r)) →
+      (∀ y ∈ closure (Graph.supergraph e γ) ∩ ball x r, |f y| ≤ Mf) →
+      ContDiff ℝ 1 g → HolderWith Kg α (fderiv ℝ g) → (∀ y ∈ ball x r, ‖fderiv ℝ g y‖ ≤ Mg) →
+      ContinuousOn w (closure (Graph.supergraph e γ) ∩ closedBall x r) →
+      Div.IsGraphDirichletSolOn e γ a G f g x r w →
+      (closure (Graph.supergraph e γ) ∩ ball x r).Nonempty →
+      (∃ H : ℝ≥0, HolderOnWith H α
+        (fderivWithin ℝ w (closure (Graph.supergraph e γ) ∩ ball x r))
+        (closure (Graph.supergraph e γ) ∩ closedBall x (r / 2))) ∧
+      (∀ y ∈ closure (Graph.supergraph e γ) ∩ closedBall x (r / 2),
+        r * ‖fderivWithin ℝ w (closure (Graph.supergraph e γ) ∩ ball x r) y‖ ≤
+          C * (regionOsc w (closure (Graph.supergraph e γ) ∩ ball x r) +
+            r ^ (1 + (α : ℝ)) * (KG + Kg) + r * (MG + Mg) + r ^ 2 * Mf)) ∧
+      r ^ (1 + (α : ℝ)) *
+          holderSeminormOn α (fderivWithin ℝ w (closure (Graph.supergraph e γ) ∩ ball x r))
+            (closure (Graph.supergraph e γ) ∩ closedBall x (r / 2)) ≤
+        C * (regionOsc w (closure (Graph.supergraph e γ) ∩ ball x r) +
+          r ^ (1 + (α : ℝ)) * (KG + Kg) + r * (MG + Mg) + r ^ 2 * Mf) :=
+  Div.c1Holder_graph_dirichlet E
 
 end BasicElliptic

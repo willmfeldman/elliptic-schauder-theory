@@ -4,25 +4,35 @@
 - Hölder spaces on sets, and Campanato's characterization of them;
 - interior and **flat-boundary** `C^{1,α}` and `C^{2,α}` regularity, in divergence form (conormal boundary
   condition) and in nondivergence form (conormal-compatible and Dirichlet boundary conditions);
-- the quasilinear conormal problem `div Φ(∇w) = 0`, with `⟪Φ(∇w), ν⟫ = 0` on the flat part.
+- the quasilinear conormal problem `div Φ(∇w) = 0`, with `⟪Φ(∇w), ν⟫ = 0` on the flat part;
+- the **Dirichlet problem** in divergence form on flat boundaries (`C^{1,α}` regularity and scaled estimate, strong ⇒
+  weak bridges, also above `C¹` graphs);
+- **Laplace up to `C^{1,α}` graph boundaries**: boundary `C^{1,α}` regularity and estimate for harmonic functions above
+  a `C^{1,α}` graph, and the Dirichlet problem under a uniform exterior sphere condition.
 
 Regularity is **qualitative**. Solutions are assumed only `C¹` up to the flat boundary in divergence form, and `C²` in
 nondivergence form. The theorems prove that they are `C^{k,α}`, with scaled estimates whose constants are chosen
 before the solution.
 
-The library has about 31,200 lines of Lean in 96 files (95 under `BasicElliptic/` plus the root `BasicElliptic.lean`).
+The divergence-form Dirichlet results (flat boundary, and `C^{1,α}`-graph boundaries) are likewise **a priori**: the
+solution is assumed `C¹` up to the boundary portion (and, for graph boundaries, continuous up to the sphere so that its
+oscillation is finite); no existence or boundary-continuity theory is proved for them. The only existence result is the
+harmonic Dirichlet problem under a uniform exterior sphere condition.
+
+The library has about 38,800 lines of Lean in 119 files (118 under `BasicElliptic/` plus the root `BasicElliptic.lean`).
 Every file is a Lean module, and everything lives in the namespace `BasicElliptic`.
 
 **Status.** Every headline theorem is proved. The library contains no `sorry`, `admit`, `axiom` or `native_decide`, and
-the 16 headline theorems depend exactly on the axioms `propext`, `Classical.choice` and `Quot.sound`. Every headline
-theorem is restated over Mathlib alone in the comparator challenges in [`challenges/`](challenges/README.md) (see
-[Verification](#verification)).
+the 25 headline theorems depend exactly on the axioms `propext`, `Classical.choice` and `Quot.sound`. All but three
+headline theorems are restated over Mathlib alone in the comparator challenges in [`challenges/`](challenges/README.md)
+(see [Verification](#verification)).
 
 ## Headline theorems
 
-Each headline is a `…Statement : Prop` in `BasicElliptic/Statements/*`, and the theorem listed has exactly that
-`Prop` as its type (names are in the namespace `BasicElliptic`). Source keys are expanded under
-[References](#references).
+Each headline in the first sixteen rows and the first four Dirichlet rows is a `…Statement : Prop` in
+`BasicElliptic/Statements/*`, and the theorem listed has exactly that `Prop` as its type (names are in the namespace
+`BasicElliptic`). The graph strong ⇒ weak and harmonic rows are stated in full in their theorems' signatures. Source
+keys are expanded under [References](#references).
 
 | Result | Source | Lean theorem (namespace `BasicElliptic`) | Status |
 |---|---|---|---|
@@ -42,6 +52,15 @@ Each headline is a `…Statement : Prop` in `BasicElliptic/Statements/*`, and th
 | Boundary Schauder, Dirichlet condition | GT | `Nondiv.schauder_halfBall_dirichlet` | ✓ |
 | Campanato's characterization of `C^α` on half balls | GM; Campanato | `holderOnWith_of_campanato` | ✓ |
 | Polynomial approximation ⇒ `C^{2,α}` on a convex body | Caffarelli; GT | `contDiffHolderOn_two_of_polyApprox` | ✓ |
+| Dirichlet flat-boundary `C^{1,α}` regularity, divergence form (a priori, `C¹` up to the boundary) | GM; GT Thm 8.33 | `Div.contDiffHolderOn_one_halfBall_of_isDirichletSolution` | ✓ |
+| Scaled Dirichlet flat-boundary `C^{1,α}` estimate, divergence form | GM | `Div.c1Holder_halfBall_dirichlet_estimate` | ✓ |
+| Dirichlet `C^{1,α}` regularity and scaled estimate up to a `C^{1,α}` graph portion, divergence form (a priori) | GT Cor. 8.36 | `Div.c1Holder_graph_dirichlet` | ✓ |
+| Strong ⇒ weak, linear Dirichlet problem (flat) | — | `Div.isDirichletSolOn_of_strong` | ✓ |
+| Strong ⇒ weak, Dirichlet problem above a `C¹` graph | — | `Div.isGraphDirichletSolOn_of_strong` | ✓ |
+| Strong ⇒ weak, harmonic case above a `C¹` graph | — | `Div.isGraphDirichletSolOn_one_of_harmonic` | ✓ |
+| Boundary `C^{1,α}` regularity and estimate for harmonic functions above a `C^{1,α}` graph | GT §2.8, Cor. 8.36 | `Graph.harmonic_c1Holder_graph` | ✓ |
+| Harmonic Dirichlet problem with `C^{1,α}` regularity at graph portions of the boundary | GT §2.8, Cor. 8.36 | `Graph.harmonic_dirichlet_graph` | ✓ |
+| Harmonic Dirichlet problem under a uniform exterior sphere condition | GT §2.8 | `exists_harmonic_of_uniformExteriorSphere` | ✓ |
 
 **Further result.** `Div.quasilinear_conormal_estimate_three` proves
 `Div.QuasilinearConormalEstimateThreeStatement`, the standard scaled higher-order boundary estimate for the quasilinear
@@ -54,6 +73,9 @@ Toolkit results are cited in their docstrings. They include:
 - the Campanato iteration lemma (`campanato_iteration`) and the absorption lemma (`le_of_absorption`);
 - the harmonic toolkit: a.e. Weyl lemma, derivative bounds, Campanato decay, the maximum principle and the Dirichlet
   problem on a ball;
+- the graph-domain vocabulary (`Defs/Graph.lean`: `Graph.supergraph`, `Graph.graph`, `Div.IsGraphDirichletSolOn`),
+  exterior-sphere barriers and boundary linear approximation (`Harmonic/Graph/`, `Holder/LinApprox.lean`), and boundary
+  flattening of graph domains (`Div/Graph/`);
 - the gradient-field projection (`Div.exists_harmonic_replacement`);
 - normalization by a linear change of variables.
 
@@ -103,9 +125,9 @@ python3 scripts/challenge-prep.py check                 # challenge vocabulary i
   `scripts/check-formalization-manifest.rb` (adapted from elliptic-bernoulli-foundations) checks the same for every
   declaration listed in `formalization.yaml`. It also checks the toolchain and dependency pins against
   `lake-manifest.json`.
-- **Comparator challenges.** [`challenges/`](challenges/README.md) restates all 16 headline theorems over Mathlib
-  alone, in one workspace (`challenges/main-results`). CI only checks that the challenges and solutions
-  elaborate and that the solutions use the three standard axioms. Statement equality is checked by
+- **Comparator challenges.** [`challenges/`](challenges/README.md) restates 22 of the 25 headline theorems over Mathlib
+  alone (all except the graph strong ⇒ weak bridges and the exterior-sphere existence theorem), in one workspace
+  (`challenges/main-results`). CI only checks that the challenges and solutions elaborate and that the solutions use the three standard axioms. Statement equality is checked by
   the toolchain's `lake comparator --paranoid` in the release workflow
   (`.github/workflows/release-comparator.yml`), whose attestation is attached to each GitHub release.
 - **Notation.** `scripts/check_notation.py` prints every statement and definition (`Statements/`, `Defs/`,
@@ -137,7 +159,7 @@ lake build
 
 | Path | Contents |
 |---|---|
-| `BasicElliptic/Basic/`, `Defs/` | Half spaces and reflections; solution notions, ellipticity, Hölder seminorms |
+| `BasicElliptic/Basic/`, `Defs/` | Half spaces and reflections; solution notions (conormal, Dirichlet, graph domains), ellipticity, Hölder seminorms |
 | `BasicElliptic/Statements/` | Headline statements |
 | `BasicElliptic/Common/` | Absorption lemma, uniform limits, within-derivative helpers, shared real-arithmetic and ball-measure helpers |
 | `BasicElliptic/Campanato/`, `Holder/` | Campanato characterization and iteration (also with a small multiplicative term); Hölder algebra, closure lemmas, directional `C^{m,α}` classes, interpolation |
@@ -146,6 +168,8 @@ lake build
 | `BasicElliptic/Poly/` | Quadratic polynomials and the polynomial-approximation bridge |
 | `BasicElliptic/Div/Projection/` | Gradient-field projection and harmonic replacement |
 | `BasicElliptic/Div/Interior/`, `Div/Boundary/`, `Div/Reflection.lean` | Divergence form: interior and conormal boundary `C^{1,α}`, strong ⇒ weak, reflection |
+| `BasicElliptic/Div/Dirichlet/`, `Div/Graph/`, `Div/Boundary/{Class,Geometry}.lean` | Divergence-form Dirichlet problem: flat-boundary `C^{1,α}` regularity by odd reflection, strong ⇒ weak; boundary flattening and transport for `C¹` graph domains |
+| `BasicElliptic/Harmonic/Graph/`, `Harmonic/DirichletExterior.lean` | Harmonic functions above `C^{1,α}` graphs: barriers, improvement of flatness, gluing; Dirichlet problem under a uniform exterior sphere |
 | `BasicElliptic/Div/Higher/` | Linear conormal `C^{2,α}` |
 | `BasicElliptic/Div/Quasilinear/` | Quasilinear conormal problem: small-oscillation Campanato engine, `C^{k+1}` regularity, scaled estimate |
 | `BasicElliptic/Nondiv/Interior/`, `Nondiv/Boundary/` | Nondivergence form: interior and flat-boundary Schauder |

@@ -7,6 +7,7 @@ module
 
 public import BasicElliptic.Div.Boundary.Decay
 public import BasicElliptic.Div.Boundary.InteriorDecay
+public import BasicElliptic.Div.Boundary.Class
 import BasicElliptic.Normalize.ChangeOfVariables
 import BasicElliptic.Campanato.Density
 
@@ -19,6 +20,10 @@ and a point `p ∈ D` with `B_δ(p) ⊆ B_R(z)`, every measurable `S ⊆ halfSpa
 
 `∫_{B_t(p) ∩ S} ‖∇w - (∇w)_{B_t(p) ∩ S}‖²`
   `≤ C t^{d+2α} ((M₀ + M_G)² δ^{-2α} + K_a² (M₀ + M_G)² + K_G² + M_f² δ^{2-2α})`.
+
+`BasicElliptic.Div.campanato_patch_of` proves the same for any class of half-ball solutions
+(`Div.HalfBallSolClass`) with a flat decay (`Div.FlatDecay`); `campanato_patch` is its instance
+for `Div.conormalClass`.
 
 ## Proof
 
@@ -50,34 +55,6 @@ namespace BasicElliptic.Div
 variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E]
   [MeasurableSpace E] [BorelSpace E]
 
-/-- Restriction of a conormal solution to a smaller half ball. -/
-theorem IsConormalSolOn.restrict_halfBall {ν x y : E} {r s : ℝ} {a : E → E →L[ℝ] E}
-    {G : E → E} {f : E → ℝ} {w : E → ℝ} (hν : ‖ν‖ = 1) (h : IsConormalSolOn ν a G f x r w)
-    (hs : 0 < s) (hy : -s < ⟪y, ν⟫) (hsub : closedBall y s ⊆ closedBall x r)
-    (hsub' : ball y s ⊆ ball x r) : IsConormalSolOn ν a G f y s w :=
-  IsWeakSolWithin.restrict h hsub' (inter_subset_inter_left _ hsub)
-    (fun _ hz ↦ ⟨ball_subset_closedBall hz.2, hz.1.2⟩) (measurableSet_halfBall ν x r)
-    (measurableSet_halfBall ν y s) (uniqueDiffOn_halfBall hν hs hy)
-
-/-- A conormal solution is an interior weak solution on `ball x r ∩ openHalfSpace ν`. -/
-theorem IsConormalSolOn.isWeakSolOn {ν x : E} {r : ℝ} {a : E → E →L[ℝ] E}
-    {G : E → E} {f : E → ℝ} {w : E → ℝ} (h : IsConormalSolOn ν a G f x r w) :
-    IsWeakSolOn a G f (ball x r ∩ openHalfSpace ν) w := by
-  set U := ball x r ∩ openHalfSpace ν with hU
-  have hUo : IsOpen U := isOpen_ball.inter (isOpen_openHalfSpace ν)
-  have hUB : U ⊆ halfBall ν x r := fun z hz ↦
-    ⟨ball_subset_closedBall hz.1, mem_halfSpace.2 (mem_openHalfSpace.1 hz.2).le⟩
-  have h' := IsWeakSolWithin.restrict h inter_subset_left hUB
-    (fun _ hz ↦ hz.2) (measurableSet_halfBall ν x r) hUo.measurableSet hUo.uniqueDiffOn
-  refine ⟨h'.1, fun φ hφ ↦ ?_⟩
-  have key := h'.2 φ hφ
-  have hg : ∀ y ∈ U, gradientWithin w U y = ∇ w y := fun y hy ↦ by
-    rw [gradientWithin, gradient, fderivWithin_of_isOpen hUo hy]
-  rw [setIntegral_congr_fun hUo.measurableSet (g := fun y ↦ ⟪a y (∇ w y), ∇ φ y⟫)
-    fun y hy ↦ by simp only [hg y hy]] at key
-  exact key
-
-
 /-- The mean-square oscillation over a measurable set only depends on the values there. -/
 theorem setIntegral_norm_sub_setAverage_sq_congr {s : Set E} (hs : MeasurableSet s)
     {F F' : E → E} (h : EqOn F F' s) :
@@ -88,26 +65,6 @@ theorem setIntegral_norm_sub_setAverage_sq_congr {s : Set E} (hs : MeasurableSet
   exact setIntegral_congr_fun hs fun y hy ↦ by simp only [h hy]
 
 /-! ### The two decay inputs, as predicates -/
-
-/-- The conclusion of `campanato_decay_at_flat_point` with constant `CF`. -/
-private def FlatDecayProp (E : Type*) [NormedAddCommGroup E] [InnerProductSpace ℝ E]
-    [FiniteDimensional ℝ E] [MeasurableSpace E] [BorelSpace E] (α : ℝ≥0) (lam Λ CF : ℝ) :
-    Prop :=
-  ∀ (ν x₀ : E) (Ka KG : ℝ≥0) (Mf M₀ MG δ : ℝ) (a : E → E →L[ℝ] E)
-      (G : E → E) (f : E → ℝ) (w : E → ℝ),
-      ‖ν‖ = 1 → ⟪x₀, ν⟫ = 0 → 0 < δ →
-      IsUniformlyElliptic lam Λ a (halfBall ν x₀ δ) → IsSymmetricOn a (halfBall ν x₀ δ) →
-      HolderOnWith Ka α a (halfBall ν x₀ δ) → HolderOnWith KG α G (halfBall ν x₀ δ) →
-      ‖G x₀‖ ≤ MG →
-      AEStronglyMeasurable f (volume.restrict (halfBall ν x₀ δ)) →
-      (∀ y ∈ halfBall ν x₀ δ, |f y| ≤ Mf) → IsConormalSolOn ν a G f x₀ δ w →
-      (∀ y ∈ halfBall ν x₀ δ, ‖gradientWithin w (halfBall ν x₀ δ) y‖ ≤ M₀) →
-      ∀ (S : Set E), S ⊆ halfSpace ν → ∀ ρ : ℝ, 0 < ρ → ρ ≤ √(lam / Λ) * δ →
-        ∫ y in ball x₀ ρ ∩ S, ‖gradientWithin w (halfBall ν x₀ δ) y -
-            ⨍ z in ball x₀ ρ ∩ S, gradientWithin w (halfBall ν x₀ δ) z‖ ^ 2 ≤
-          CF * ρ ^ ((finrank ℝ E : ℝ) + 2 * α) *
-            ((M₀ + MG) ^ 2 * δ ^ (-(2 * (α : ℝ))) + (Ka : ℝ) ^ 2 * (M₀ + MG) ^ 2 +
-              (KG : ℝ) ^ 2 + Mf ^ 2 * δ ^ (2 - 2 * (α : ℝ)))
 
 /-- The conclusion of `gradient_campanato_at_point_osc` with constant `CI`. -/
 private def IntDecayProp (E : Type*) [NormedAddCommGroup E] [InnerProductSpace ℝ E]
@@ -128,14 +85,15 @@ private def IntDecayProp (E : Type*) [NormedAddCommGroup E] [InnerProductSpace �
 
 /-- The flat decay at the foot point `p - ⟪p, ν⟫ ν` of `p`, on `halfBall ν p̄ (δ/2)`, for the
 within-gradient on the big half ball. -/
-private theorem flat_step {α : ℝ≥0} {lam Λ CF : ℝ} (hflat : FlatDecayProp E α lam Λ CF)
+private theorem flat_step (C : HalfBallSolClass E) {α : ℝ≥0} {lam Λ CF : ℝ}
+    (hflat : FlatDecay C α lam Λ CF)
     {ν z : E} {Ka KG : ℝ≥0} {Mf M₀ MG R δ : ℝ} {a : E → E →L[ℝ] E} {G : E → E} {f : E → ℝ}
     {w : E → ℝ} (hν : ‖ν‖ = 1) (hδ : 0 < δ)
-    (hell : IsUniformlyElliptic lam Λ a (halfBall ν z R)) (hsym : IsSymmetricOn a (halfBall ν z R))
+    (hell : IsUniformlyElliptic lam Λ a (halfBall ν z R))
     (ha : HolderOnWith Ka α a (halfBall ν z R)) (hG : HolderOnWith KG α G (halfBall ν z R))
     (hMG : ∀ y ∈ halfBall ν z R, ‖G y‖ ≤ MG)
     (hfm : AEStronglyMeasurable f (volume.restrict (halfBall ν z R)))
-    (hfb : ∀ y ∈ halfBall ν z R, |f y| ≤ Mf) (hw : IsConormalSolOn ν a G f z R w)
+    (hfb : ∀ y ∈ halfBall ν z R, |f y| ≤ Mf) (hw : C.Sol ν a G f z R w)
     (hM₀ : ∀ y ∈ halfBall ν z R, ‖gradientWithin w (halfBall ν z R) y‖ ≤ M₀)
     {p : E} (hp : p ∈ halfBall ν z R) (hpδ : dist p z + δ ≤ R) (hhδ : ⟪p, ν⟫ ≤ δ / 2)
     (hκ1 : √(lam / Λ) ≤ 1) :
@@ -170,19 +128,19 @@ private theorem flat_step {α : ℝ≥0} {lam Λ CF : ℝ} (hflat : FlatDecayPro
     linarith
   have hD₁ : halfBall ν pb δ₁ ⊆ D := inter_subset_inter_left _ hRsub
   have hpbx : -δ₁ < ⟪pb, ν⟫ := by rw [hpbν]; linarith
-  have hw₁ := hw.restrict_halfBall hν hδ₁0 hpbx hRsub hRsub'
+  have hw₁ := C.restrict hν hw hδ₁0 hpbx hRsub hRsub'
   have hu₁ := uniqueDiffOn_halfBall hν hδ₁0 hpbx
   have hgeq : EqOn (gradientWithin w (halfBall ν pb δ₁)) (gradientWithin w D)
       (halfBall ν pb δ₁) :=
     fun y hy ↦ gradientWithin_eq_of_subset hD₁ (hu₁ y hy)
-      (hw.1.differentiableOn one_ne_zero y (hD₁ hy))
+      ((C.contDiffOn hw).differentiableOn one_ne_zero y (hD₁ hy))
   have hpbB : pb ∈ halfBall ν pb δ₁ :=
     ⟨mem_closedBall_self hδ₁0.le, mem_halfSpace.2 hpbν.ge⟩
   have hρ'δ₁ : ρ' ≤ δ₁ := hρ'δ.trans (mul_le_of_le_one_left hδ₁0.le hκ1)
   have hsub : ball pb ρ' ∩ S' ⊆ halfBall ν pb δ₁ := fun y hy ↦
     ⟨ball_subset_closedBall (ball_subset_ball hρ'δ₁ hy.1), hS' hy.2⟩
   have key := hflat ν pb Ka KG Mf M₀ MG δ₁ a G f w hν hpbν hδ₁0 (hell.mono hD₁)
-    (fun y hy ↦ hsym y (hD₁ hy)) (ha.mono hD₁) (hG.mono hD₁) (hMG pb (hD₁ hpbB))
+    (ha.mono hD₁) (hG.mono hD₁) (hMG pb (hD₁ hpbB))
     (hfm.mono_measure (Measure.restrict_mono hD₁ le_rfl)) (fun y hy ↦ hfb y (hD₁ hy)) hw₁
     (fun y hy ↦ by rw [hgeq hy]; exact hM₀ y (hD₁ hy)) S' hS' ρ' hρ' hρ'δ
   rwa [setIntegral_norm_sub_setAverage_sq_congr (measurableSet_ball.inter hS'm)
@@ -190,12 +148,12 @@ private theorem flat_step {α : ℝ≥0} {lam Λ CF : ℝ} (hflat : FlatDecayPro
 
 /-- The interior decay at `p` from scale `η ≤ ⟪p, ν⟫`, for the within-gradient on the big half
 ball. -/
-private theorem int_step {α : ℝ≥0} (hα1 : α < 1) {lam Λ CI : ℝ}
+private theorem int_step (C : HalfBallSolClass E) {α : ℝ≥0} (hα1 : α < 1) {lam Λ CI : ℝ}
     (hint : IntDecayProp E α lam Λ CI)
     {ν z : E} {Ka KG : ℝ≥0} {Mf M₀ R δ : ℝ} {a : E → E →L[ℝ] E} {G : E → E} {f : E → ℝ}
     {w : E → ℝ} (hν : ‖ν‖ = 1) (hell : IsUniformlyElliptic lam Λ a (halfBall ν z R))
     (ha : HolderOnWith Ka α a (halfBall ν z R)) (hG : HolderOnWith KG α G (halfBall ν z R))
-    (hfb : ∀ y ∈ halfBall ν z R, |f y| ≤ Mf) (hw : IsConormalSolOn ν a G f z R w)
+    (hfb : ∀ y ∈ halfBall ν z R, |f y| ≤ Mf) (hw : C.Sol ν a G f z R w)
     (hM₀ : ∀ y ∈ halfBall ν z R, ‖gradientWithin w (halfBall ν z R) y‖ ≤ M₀)
     {p : E} (hpδ : dist p z + δ ≤ R) {η : ℝ} (hη : 0 < η) (hηh : η ≤ ⟪p, ν⟫) (hηδ : η ≤ δ)
     (c : E) {S : Set E} (hSm : MeasurableSet S) {t : ℝ} (ht : 0 < t)
@@ -225,7 +183,7 @@ private theorem int_step {α : ℝ≥0} (hα1 : α < 1) {lam Λ CI : ℝ}
   have hκη : t ≤ η := htη.trans (mul_le_of_le_one_left hη.le hκ1)
   have hsubU : ball p t ∩ S ⊆ U := inter_subset_left.trans ((ball_subset_ball hκη).trans hballU)
   have key := hint U Ka KG Mf M₀ η a G f w p c hUo (hell.mono hUD) (ha.mono hUD) (hG.mono hUD)
-    (fun y hy ↦ hfb y (hUD hy)) hw.isWeakSolOn hη hballU
+    (fun y hy ↦ hfb y (hUD hy)) (C.isWeakSolOn hw) hη hballU
     (fun y hy ↦ by rw [← hgU y (hballU hy)]; exact hM₀ y (hUD (hballU hy))) S t ht htη
   rw [setIntegral_norm_sub_setAverage_sq_congr (measurableSet_ball.inter hSm)
     (fun y hy ↦ hgU y (hsubU hy)),
@@ -323,28 +281,27 @@ private theorem caseB2 {F : E → E} {p : E} {S : Set E} {CI t η b Q X Y : ℝ}
     _ = CI * (Q + 1) * t ^ b * X := by ring
 
 
-variable (E) in
-/-- **Campanato bounds at all points of a half ball** (GM). See the module
-docstring. The constant depends only on `E`, `α`, `lam`, `Λ`. -/
-theorem campanato_patch {α : ℝ≥0} (hα : 0 < α) (hα1 : α < 1) {lam Λ : ℝ} (hlam : 0 < lam) :
-    ∃ C : ℝ, 0 ≤ C ∧ ∀ (ν z : E) (Ka KG : ℝ≥0) (Mf M₀ MG R δ : ℝ) (a : E → E →L[ℝ] E)
+/-- **Campanato bounds at all points of a half ball** for a class `C` with flat decay `hflat`
+(see the module docstring). The constant depends only on `E`, `α`, `lam`, `Λ`, `CF`. -/
+theorem campanato_patch_of (C : HalfBallSolClass E) {α : ℝ≥0} (hα : 0 < α) (hα1 : α < 1)
+    {lam Λ CF : ℝ} (hlam : 0 < lam) (hCF : 0 ≤ CF) (hflat : FlatDecay C α lam Λ CF) :
+    ∃ A : ℝ, 0 ≤ A ∧ ∀ (ν z : E) (Ka KG : ℝ≥0) (Mf M₀ MG R δ : ℝ) (a : E → E →L[ℝ] E)
       (G : E → E) (f : E → ℝ) (w : E → ℝ),
       ‖ν‖ = 1 → 0 < δ →
-      IsUniformlyElliptic lam Λ a (halfBall ν z R) → IsSymmetricOn a (halfBall ν z R) →
+      IsUniformlyElliptic lam Λ a (halfBall ν z R) →
       HolderOnWith Ka α a (halfBall ν z R) → HolderOnWith KG α G (halfBall ν z R) →
       (∀ y ∈ halfBall ν z R, ‖G y‖ ≤ MG) →
       AEStronglyMeasurable f (volume.restrict (halfBall ν z R)) →
-      (∀ y ∈ halfBall ν z R, |f y| ≤ Mf) → IsConormalSolOn ν a G f z R w →
+      (∀ y ∈ halfBall ν z R, |f y| ≤ Mf) → C.Sol ν a G f z R w →
       (∀ y ∈ halfBall ν z R, ‖gradientWithin w (halfBall ν z R) y‖ ≤ M₀) →
       ∀ p ∈ halfBall ν z R, dist p z + δ ≤ R →
       ∀ (S : Set E), MeasurableSet S → S ⊆ halfSpace ν →
       ∀ t : ℝ, 0 < t → t ≤ lam / Λ / 4 * δ →
         ∫ y in ball p t ∩ S, ‖gradientWithin w (halfBall ν z R) y -
             ⨍ y' in ball p t ∩ S, gradientWithin w (halfBall ν z R) y'‖ ^ 2 ≤
-          C * t ^ ((finrank ℝ E : ℝ) + 2 * α) *
+          A * t ^ ((finrank ℝ E : ℝ) + 2 * α) *
             ((M₀ + MG) ^ 2 * δ ^ (-(2 * (α : ℝ))) + (Ka : ℝ) ^ 2 * (M₀ + MG) ^ 2 +
               (KG : ℝ) ^ 2 + Mf ^ 2 * δ ^ (2 - 2 * (α : ℝ))) := by
-  obtain ⟨CF, hCF, hflat⟩ := campanato_decay_at_flat_point E hα hα1 hlam
   obtain ⟨CI, hCI, hint⟩ := gradient_campanato_at_point_osc E hα hα1 hlam
   set κ := √(lam / Λ) with hκ
   set d := finrank ℝ E
@@ -365,7 +322,7 @@ theorem campanato_patch {α : ℝ≥0} (hα : 0 < α) (hα1 : α < 1) {lam Λ : 
   have hC₂ : 0 ≤ C₂ := by positivity
   have hC₃ : 0 ≤ C₃ := by positivity
   refine ⟨C₁ + C₂ + C₃, by positivity, ?_⟩
-  intro ν z Ka KG Mf M₀ MG R δ a G f w hν hδ hell hsym ha hG hMG hfm hfb hw hM₀ p hp hpδ S hSm
+  intro ν z Ka KG Mf M₀ MG R δ a G f w hν hδ hell ha hG hMG hfm hfb hw hM₀ p hp hpδ S hSm
     hS t ht htδ
   set gW := gradientWithin w (halfBall ν z R) with hgW
   have hν0 : ν ≠ 0 := by rintro rfl; simp at hν
@@ -425,7 +382,7 @@ theorem campanato_patch {α : ℝ≥0} (hα : 0 < α) (hα1 : α < 1) {lam Λ : 
       ∀ ρ' : ℝ, 0 < ρ' → ρ' ≤ κ * (δ / 2) →
       ∫ y in ball pb ρ' ∩ S', ‖gW y - ⨍ y' in ball pb ρ' ∩ S', gW y'‖ ^ 2 ≤
         CF * ρ' ^ b * (4 * X) := fun hhδ S' hS'm hS' ρ' hρ' hρ'δ ↦
-    (flat_step hflat hν hδ hell hsym ha hG hMG hfm hfb hw hM₀ hp hpδ hhδ hκ1 S' hS'm hS' ρ'
+    (flat_step C hflat hν hδ hell ha hG hMG hfm hfb hw hM₀ hp hpδ hhδ hκ1 S' hS'm hS' ρ'
       hρ' hρ'δ).trans (mul_le_mul_of_nonneg_left hX1 (mul_nonneg hCF
         (Real.rpow_nonneg hρ'.le _)))
   have htb : 0 ≤ t ^ b := Real.rpow_nonneg ht.le _
@@ -460,7 +417,7 @@ theorem campanato_patch {α : ℝ≥0} (hα : 0 < α) (hα1 : α < 1) {lam Λ : 
       have h2 := (abs_le.1 h1).1
       rw [inner_sub_left, ← dist_eq_norm] at h2
       linarith
-    have hi := int_step hα1 hint hν hell ha hG hfb hw hM₀ hpδ hhpos le_rfl (by linarith)
+    have hi := int_step C hα1 hint hν hell ha hG hfb hw hM₀ hpδ hhpos le_rfl (by linarith)
       (⨍ y' in ball p h, gW y') hSm ht hA.le hκ1 hCI
     refine (caseB1 (hstep hhδ) hdppb hhpos hB hballH hi (hY h hhpos (by linarith)) ht hCI).trans
       (hfinal _ (by linarith))
@@ -470,7 +427,7 @@ theorem campanato_patch {α : ℝ≥0} (hα : 0 < α) (hα1 : α < 1) {lam Λ : 
     have hη0 : 0 < η := by positivity
     have htη : t ≤ κ * η := htκδ
     have hηδ : η ≤ δ := by rw [hη]; linarith
-    have hi := int_step hα1 hint hν hell ha hG hfb hw hM₀ hpδ hη0 hB.le hηδ
+    have hi := int_step C hα1 hint hν hell ha hG hfb hw hM₀ hpδ hη0 hB.le hηδ
       0 hSm ht htη hκ1 hCI
     have hgc : ∀ y ∈ ball p η, ‖gW y - 0‖ ^ 2 ≤ M₀ ^ 2 := fun y hy ↦ by
       rw [sub_zero]
@@ -514,5 +471,38 @@ theorem campanato_patch {α : ℝ≥0} (hα : 0 < α) (hα1 : α < 1) {lam Λ : 
         _ ≤ t ^ b * ((κ / 4) ^ (-(2 * (α : ℝ))) * vB * X) := by gcongr
         _ = t ^ b * ((vB * (κ / 4) ^ (-(2 * (α : ℝ)))) * X) := by ring
     refine (caseB2 hi hbase (hY η hη0 hηδ) ht hCI).trans (hfinal _ (by linarith))
+
+/-- The conormal class satisfies the flat decay (`campanato_decay_at_flat_point`). -/
+theorem exists_flatDecay_conormalClass {α : ℝ≥0} (hα : 0 < α) (hα1 : α < 1) {lam Λ : ℝ}
+    (hlam : 0 < lam) : ∃ CF : ℝ, 0 ≤ CF ∧ FlatDecay (conormalClass E) α lam Λ CF := by
+  obtain ⟨CF, hCF, hflat⟩ := campanato_decay_at_flat_point E hα hα1 (Λ := Λ) hlam
+  exact ⟨CF, hCF, fun ν x₀ Ka KG Mf M₀ MG δ a G f w hν hx₀ hδ hell ha hG hMG hfm hfb hw ↦
+    hflat ν x₀ Ka KG Mf M₀ MG δ a G f w hν hx₀ hδ hell hw.1 ha hG hMG hfm hfb hw.2⟩
+
+variable (E) in
+/-- **Campanato bounds at all points of a half ball** (GM). See the module
+docstring. The constant depends only on `E`, `α`, `lam`, `Λ`. -/
+theorem campanato_patch {α : ℝ≥0} (hα : 0 < α) (hα1 : α < 1) {lam Λ : ℝ} (hlam : 0 < lam) :
+    ∃ C : ℝ, 0 ≤ C ∧ ∀ (ν z : E) (Ka KG : ℝ≥0) (Mf M₀ MG R δ : ℝ) (a : E → E →L[ℝ] E)
+      (G : E → E) (f : E → ℝ) (w : E → ℝ),
+      ‖ν‖ = 1 → 0 < δ →
+      IsUniformlyElliptic lam Λ a (halfBall ν z R) → IsSymmetricOn a (halfBall ν z R) →
+      HolderOnWith Ka α a (halfBall ν z R) → HolderOnWith KG α G (halfBall ν z R) →
+      (∀ y ∈ halfBall ν z R, ‖G y‖ ≤ MG) →
+      AEStronglyMeasurable f (volume.restrict (halfBall ν z R)) →
+      (∀ y ∈ halfBall ν z R, |f y| ≤ Mf) → IsConormalSolOn ν a G f z R w →
+      (∀ y ∈ halfBall ν z R, ‖gradientWithin w (halfBall ν z R) y‖ ≤ M₀) →
+      ∀ p ∈ halfBall ν z R, dist p z + δ ≤ R →
+      ∀ (S : Set E), MeasurableSet S → S ⊆ halfSpace ν →
+      ∀ t : ℝ, 0 < t → t ≤ lam / Λ / 4 * δ →
+        ∫ y in ball p t ∩ S, ‖gradientWithin w (halfBall ν z R) y -
+            ⨍ y' in ball p t ∩ S, gradientWithin w (halfBall ν z R) y'‖ ^ 2 ≤
+          C * t ^ ((finrank ℝ E : ℝ) + 2 * α) *
+            ((M₀ + MG) ^ 2 * δ ^ (-(2 * (α : ℝ))) + (Ka : ℝ) ^ 2 * (M₀ + MG) ^ 2 +
+              (KG : ℝ) ^ 2 + Mf ^ 2 * δ ^ (2 - 2 * (α : ℝ))) := by
+  obtain ⟨CF, hCF, hflat⟩ := exists_flatDecay_conormalClass (E := E) hα hα1 (Λ := Λ) hlam
+  obtain ⟨A, hA, h⟩ := campanato_patch_of _ hα hα1 hlam hCF hflat
+  exact ⟨A, hA, fun ν z Ka KG Mf M₀ MG R δ a G f w hν hδ hell hsym ha hG hMG hfm hfb hw ↦
+    h ν z Ka KG Mf M₀ MG R δ a G f w hν hδ hell ha hG hMG hfm hfb ⟨hsym, hw⟩⟩
 
 end BasicElliptic.Div

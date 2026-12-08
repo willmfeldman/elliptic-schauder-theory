@@ -369,24 +369,27 @@ private theorem exists_replacement_energy_le {α : ℝ} (hα : 0 < α) (hα1 : �
     _ = _ := by rw [hvol, hrb]; ring
 
 variable (E) in
-/-- **One-point Campanato decay with a constant skew part**. As
-`campanato_decay_at_point`, but with `‖ã(y) - (1 + K_s)‖ ≤ K |y - x₀|^α` for a constant skew
-`K_s` (`K_s† = -K_s`), which drops out of the weak identity because `F` is curl-free
-(`setIntegral_inner_skew_eq_zero`). There is `C = C(E, α) ≥ 0`
-such that: if `F` is measurable, bounded by `M` and weakly curl-free on `B_R(x₀)` and satisfies
+/-- **One-point Campanato decay with a variable skew part**. As `campanato_decay_at_point`, but
+with `‖ã(y) - (1 + K_s(y))‖ ≤ K |y - x₀|^α` for a measurable field `K_s` bounded by `M_k` whose
+contribution `∫_{B_R} ⟪K_s F, ∇φ⟫` vanishes for every `φ ∈ C_c^∞(B_R(x₀))`; it then drops out of
+the weak identity. There is `C = C(E, α) ≥ 0` (independent of `M_k`) such that: if `F` is
+measurable, bounded by `M` and weakly curl-free on `B_R(x₀)` and satisfies
 `Div.IsWeakEqOn ã G f F (B_R(x₀)) (B_R(x₀))`, with `ã`, `G` measurable,
-`‖ã(y) - 1‖ ≤ K |y - x₀|^α`, `‖G(y) - G(x₀)‖ ≤ K_G |y - x₀|^α` and `|f| ≤ K_f` on `B_R(x₀)`, then
-for `0 < ρ ≤ R`
+`‖G(y) - G(x₀)‖ ≤ K_G |y - x₀|^α` and `|f| ≤ K_f` on `B_R(x₀)`, then for `0 < ρ ≤ R`
 `∫_{B_ρ} ‖F - F_ρ‖² ≤ C ((ρ/R)^{d+2α} ∫_{B_R} ‖F - F_R‖² + ρ^{d+2α} (K² M² + K_G² + K_f² R^{2-2α}))`
-(`F_s` the mean over `B_s(x₀)`, `d = dim E`). Only the Hölder bounds **at `x₀`** enter. See the
-module docstring for the proof. -/
-theorem campanato_decay_at_point_skew {α : ℝ} (hα : 0 < α) (hα1 : α < 1) :
-    ∃ C : ℝ, 0 ≤ C ∧ ∀ (x₀ : E) (R M K KG Kf : ℝ) (F G : E → E) (f : E → ℝ)
-      (ã : E → E →L[ℝ] E) (Ks : E →L[ℝ] E), ContinuousLinearMap.adjoint Ks = -Ks → 0 < R →
+(`F_s` the mean over `B_s(x₀)`, `d = dim E`). This is the form used at a flat Dirichlet boundary
+point after odd reflection, where `K_s` is a piecewise-constant skew field. See the module
+docstring for the proof. -/
+theorem campanato_decay_at_point_skewField {α : ℝ} (hα : 0 < α) (hα1 : α < 1) :
+    ∃ C : ℝ, 0 ≤ C ∧ ∀ (x₀ : E) (R M K KG Kf Mk : ℝ) (F G : E → E) (f : E → ℝ)
+      (ã Ks : E → E →L[ℝ] E), 0 < R →
       AEStronglyMeasurable F (volume.restrict (ball x₀ R)) → (∀ y ∈ ball x₀ R, ‖F y‖ ≤ M) →
       IsWeakCurlFree F (ball x₀ R) →
+      AEStronglyMeasurable Ks (volume.restrict (ball x₀ R)) → (∀ y ∈ ball x₀ R, ‖Ks y‖ ≤ Mk) →
+      (∀ φ : E → ℝ, IsSmoothTestFn (ball x₀ R) φ →
+        ∫ y in ball x₀ R, ⟪Ks y (F y), ∇ φ y⟫ = 0) →
       AEStronglyMeasurable ã (volume.restrict (ball x₀ R)) →
-      (∀ y ∈ ball x₀ R, ‖ã y - (1 + Ks)‖ ≤ K * dist y x₀ ^ α) →
+      (∀ y ∈ ball x₀ R, ‖ã y - (1 + Ks y)‖ ≤ K * dist y x₀ ^ α) →
       AEStronglyMeasurable G (volume.restrict (ball x₀ R)) →
       (∀ y ∈ ball x₀ R, ‖G y - G x₀‖ ≤ KG * dist y x₀ ^ α) →
       (∀ y ∈ ball x₀ R, |f y| ≤ Kf) →
@@ -410,17 +413,19 @@ theorem campanato_decay_at_point_skew {α : ℝ} (hα : 0 < α) (hα1 : α < 1) 
   have hBf0 : 0 ≤ Bf := by positivity
   have hIC := iterConst_nonneg hA hab
   refine ⟨iterConst A a b * max 1 Bf, by positivity, ?_⟩
-  intro x₀ R M K KG Kf F G f ã Ks hKs hR hFm hFM hcurl hãm hã hGm hG hf hweak ρ hρ
-  -- remove the constant skew part: `ã' = ã - Ks`
+  intro x₀ R M K KG Kf Mk F G f ã Ks hR hFm hFM hcurl hKsm hKsM hKs hãm hã hGm hG hf hweak ρ hρ
+  -- remove the skew part: `ã' = ã - Ks`
   have hFLR : MemLp F 2 (volume.restrict (ball x₀ R)) := memLp_ball_of_bound le_rfl hFm hFM
-  have hã' : ∀ y ∈ ball x₀ R, ‖(ã y - Ks) - 1‖ ≤ K * dist y x₀ ^ α := fun y hy ↦ by
-    rw [sub_sub, add_comm Ks 1]; exact hã y hy
-  have hãm' : AEStronglyMeasurable (fun y ↦ ã y - Ks) (volume.restrict (ball x₀ R)) :=
-    hãm.sub aestronglyMeasurable_const
-  have hweak' : IsSmoothWeakEq (fun y ↦ ã y - Ks) G f F (ball x₀ R) := by
+  have hã' : ∀ y ∈ ball x₀ R, ‖(ã y - Ks y) - 1‖ ≤ K * dist y x₀ ^ α := fun y hy ↦ by
+    rw [sub_sub, add_comm (Ks y) 1]; exact hã y hy
+  have hãm' : AEStronglyMeasurable (fun y ↦ ã y - Ks y) (volume.restrict (ball x₀ R)) :=
+    hãm.sub hKsm
+  have hweak' : IsSmoothWeakEq (fun y ↦ ã y - Ks y) G f F (ball x₀ R) := by
     intro φ hφ
-    have hbd : ∀ y ∈ ball x₀ R, ‖ã y‖ ≤ ‖1 + Ks‖ + |K| * R ^ α := fun y hy ↦ by
-      refine (norm_le_norm_add_norm_sub' (ã y) (1 + Ks)).trans (add_le_add le_rfl ?_)
+    have hbd : ∀ y ∈ ball x₀ R, ‖ã y‖ ≤ (1 + Mk) + |K| * R ^ α := fun y hy ↦ by
+      have h1 : ‖1 + Ks y‖ ≤ 1 + Mk :=
+        (norm_add_le _ _).trans (add_le_add ContinuousLinearMap.norm_id_le (hKsM y hy))
+      refine (norm_le_norm_add_norm_sub' (ã y) (1 + Ks y)).trans (add_le_add h1 ?_)
       refine (hã y hy).trans ((mul_le_mul_of_nonneg_right (le_abs_self K)
         (Real.rpow_nonneg dist_nonneg _)).trans (mul_le_mul_of_nonneg_left ?_ (abs_nonneg K)))
       exact Real.rpow_le_rpow dist_nonneg (mem_ball.1 hy).le hα.le
@@ -430,17 +435,21 @@ theorem campanato_decay_at_point_skew {α : ℝ} (hα : 0 < α) (hα1 : α < 1) 
         (by filter_upwards [hH.coeFn_toLp, hφ.memLp_gradient.coeFn_toLp] with y h1 h2
             rw [h1, h2])
     have haF : MemLp (fun y ↦ ã y (F y)) 2 (volume.restrict (ball x₀ R)) := by
-      refine hFLR.of_le_mul (c := ‖1 + Ks‖ + |K| * R ^ α)
+      refine hFLR.of_le_mul (c := (1 + Mk) + |K| * R ^ α)
         (isBoundedBilinearMap_apply.continuous.comp_aestronglyMeasurable
           (hãm.prodMk hFm)) ?_
       filter_upwards [ae_restrict_mem measurableSet_ball] with y hy
       exact (ã y).le_opNorm (F y) |>.trans
         (mul_le_mul_of_nonneg_right (hbd y hy) (norm_nonneg _))
-    have hKF : MemLp (fun y ↦ Ks (F y)) 2 (volume.restrict (ball x₀ R)) :=
-      Ks.lipschitzWith.comp_memLp (by simp) hFLR
+    have hKF : MemLp (fun y ↦ Ks y (F y)) 2 (volume.restrict (ball x₀ R)) := by
+      refine hFLR.of_le_mul (c := Mk)
+        (isBoundedBilinearMap_apply.continuous.comp_aestronglyMeasurable
+          (hKsm.prodMk hFm)) ?_
+      filter_upwards [ae_restrict_mem measurableSet_ball] with y hy
+      exact (Ks y).le_opNorm (F y) |>.trans
+        (mul_le_mul_of_nonneg_right (hKsM y hy) (norm_nonneg _))
     simp only [sub_apply, inner_sub_left]
-    rw [integral_sub (hint haF) (hint hKF),
-      setIntegral_inner_skew_eq_zero hFLR hcurl hKs hφ, sub_zero]
+    rw [integral_sub (hint haF) (hint hKF), hKs φ hφ, sub_zero]
     exact hweak φ hφ.isTestFn
   set ψ : ℝ → ℝ := fun r ↦ ∫ y in ball x₀ r, ‖F y - ⨍ z in ball x₀ r, F z‖ ^ 2 with hψdef
   set S := K ^ 2 * M ^ 2 + KG ^ 2 + Kf ^ 2 * R ^ (2 - 2 * α) with hSdef
@@ -488,6 +497,41 @@ theorem campanato_decay_at_point_skew {α : ℝ} (hα : 0 < α) (hα1 : α < 1) 
           exact mul_le_mul_of_nonneg_right (le_max_right _ _) hρb
         linarith
     _ = _ := by ring
+
+variable (E) in
+/-- **One-point Campanato decay with a constant skew part**. As
+`campanato_decay_at_point`, but with `‖ã(y) - (1 + K_s)‖ ≤ K |y - x₀|^α` for a constant skew
+`K_s` (`K_s† = -K_s`), which drops out of the weak identity because `F` is curl-free
+(`setIntegral_inner_skew_eq_zero`). There is `C = C(E, α) ≥ 0`
+such that: if `F` is measurable, bounded by `M` and weakly curl-free on `B_R(x₀)` and satisfies
+`Div.IsWeakEqOn ã G f F (B_R(x₀)) (B_R(x₀))`, with `ã`, `G` measurable,
+`‖ã(y) - 1‖ ≤ K |y - x₀|^α`, `‖G(y) - G(x₀)‖ ≤ K_G |y - x₀|^α` and `|f| ≤ K_f` on `B_R(x₀)`, then
+for `0 < ρ ≤ R`
+`∫_{B_ρ} ‖F - F_ρ‖² ≤ C ((ρ/R)^{d+2α} ∫_{B_R} ‖F - F_R‖² + ρ^{d+2α} (K² M² + K_G² + K_f² R^{2-2α}))`
+(`F_s` the mean over `B_s(x₀)`, `d = dim E`). Only the Hölder bounds **at `x₀`** enter. This is
+the case of a constant field of `campanato_decay_at_point_skewField`; see the module docstring
+for the proof. -/
+theorem campanato_decay_at_point_skew {α : ℝ} (hα : 0 < α) (hα1 : α < 1) :
+    ∃ C : ℝ, 0 ≤ C ∧ ∀ (x₀ : E) (R M K KG Kf : ℝ) (F G : E → E) (f : E → ℝ)
+      (ã : E → E →L[ℝ] E) (Ks : E →L[ℝ] E), ContinuousLinearMap.adjoint Ks = -Ks → 0 < R →
+      AEStronglyMeasurable F (volume.restrict (ball x₀ R)) → (∀ y ∈ ball x₀ R, ‖F y‖ ≤ M) →
+      IsWeakCurlFree F (ball x₀ R) →
+      AEStronglyMeasurable ã (volume.restrict (ball x₀ R)) →
+      (∀ y ∈ ball x₀ R, ‖ã y - (1 + Ks)‖ ≤ K * dist y x₀ ^ α) →
+      AEStronglyMeasurable G (volume.restrict (ball x₀ R)) →
+      (∀ y ∈ ball x₀ R, ‖G y - G x₀‖ ≤ KG * dist y x₀ ^ α) →
+      (∀ y ∈ ball x₀ R, |f y| ≤ Kf) →
+      IsWeakEqOn ã G f F (ball x₀ R) (ball x₀ R) →
+      ∀ ρ ∈ Ioc 0 R, ∫ y in ball x₀ ρ, ‖F y - ⨍ z in ball x₀ ρ, F z‖ ^ 2 ≤
+        C * ((ρ / R) ^ ((finrank ℝ E : ℝ) + 2 * α) *
+            (∫ y in ball x₀ R, ‖F y - ⨍ z in ball x₀ R, F z‖ ^ 2) +
+          ρ ^ ((finrank ℝ E : ℝ) + 2 * α) *
+            (K ^ 2 * M ^ 2 + KG ^ 2 + Kf ^ 2 * R ^ (2 - 2 * α))) := by
+  obtain ⟨C, hC, h⟩ := campanato_decay_at_point_skewField E hα hα1
+  refine ⟨C, hC, fun x₀ R M K KG Kf F G f ã Ks hKs hR hFm hFM hcurl hãm hã ↦
+    h x₀ R M K KG Kf ‖Ks‖ F G f ã (fun _ ↦ Ks) hR hFm hFM hcurl aestronglyMeasurable_const
+      (fun _ _ ↦ le_rfl) (fun φ hφ ↦ ?_) hãm hã⟩
+  exact setIntegral_inner_skew_eq_zero (memLp_ball_of_bound le_rfl hFm hFM) hcurl hKs hφ
 
 variable (E) in
 /-- **One-point Campanato decay** (GM, proof). There is `C = C(E, α) ≥ 0`

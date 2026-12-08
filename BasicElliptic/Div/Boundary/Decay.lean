@@ -260,7 +260,7 @@ private theorem reflected_decay {α Cd : ℝ} (hCd : 0 ≤ Cd) (hdec : DecayProp
 /-! ### Transport -/
 
 /-- Measurability transports along `z ↦ x₀ + M z`. -/
-private theorem aestronglyMeasurable_comp_affine {X : Type*} [TopologicalSpace X]
+theorem aestronglyMeasurable_comp_affine {X : Type*} [TopologicalSpace X]
     [TopologicalSpace.PseudoMetrizableSpace X] {g : E → X} {s : Set E} (M : E ≃L[ℝ] E) (x₀ : E)
     (hg : AEStronglyMeasurable g (volume.restrict s)) :
     AEStronglyMeasurable (fun z ↦ g (x₀ + M z))
@@ -279,6 +279,154 @@ private theorem aestronglyMeasurable_comp_affine {X : Type*} [TopologicalSpace X
   change AEStronglyMeasurable (g ∘ T) (volume.restrict (T ⁻¹' s))
   rw [← hT.aestronglyMeasurable_map_iff, ← hT.restrict_map, hmap, Measure.restrict_smul]
   exact hg.smul_measure _
+
+omit [MeasurableSpace E] [BorelSpace E] in
+/-- The within-gradient of `w (x₀ + M ·)` on a half ball `halfBall ν 0 R` mapped into
+`halfBall ν x₀ δ` is `M† (∇w ∘ T)`. -/
+theorem gradientWithin_comp_affine_halfBall {ν x₀ : E} {δ R : ℝ} {w : E → ℝ} (hν : ‖ν‖ = 1)
+    (hR : 0 < R) (hw : ContDiffOn ℝ 1 w (halfBall ν x₀ δ)) {M : E ≃L[ℝ] E}
+    (hTB : ∀ z ∈ halfBall ν 0 R, x₀ + M z ∈ halfBall ν x₀ δ) {z : E}
+    (hz : z ∈ halfBall ν 0 R) :
+    gradientWithin (fun z ↦ w (x₀ + M z)) (halfBall ν 0 R) z =
+      ContinuousLinearMap.adjoint (M : E →L[ℝ] E)
+        (gradientWithin w (halfBall ν x₀ δ) (x₀ + M z)) := by
+  have hxR : -R < ⟪(0 : E), ν⟫ := by rw [inner_zero_left]; linarith
+  have huBt := uniqueDiffOn_halfBall hν hR hxR
+  have hsub : halfBall ν 0 R ⊆ (fun z ↦ x₀ + M z) ⁻¹' halfBall ν x₀ δ := hTB
+  have hdw : DifferentiableWithinAt ℝ w (halfBall ν x₀ δ) (x₀ + M z) :=
+    hw.differentiableOn one_ne_zero _ (hTB z hz)
+  have hdT : DifferentiableWithinAt ℝ (fun z ↦ x₀ + M z)
+      ((fun z ↦ x₀ + M z) ⁻¹' halfBall ν x₀ δ) z :=
+    ((contDiff_const.add M.contDiff).differentiable one_ne_zero z).differentiableWithinAt
+  have hdwt : DifferentiableWithinAt ℝ (fun z ↦ w (x₀ + M z))
+      ((fun z ↦ x₀ + M z) ⁻¹' halfBall ν x₀ δ) z :=
+    hdw.comp z hdT (fun _ h ↦ h)
+  rw [gradientWithin_eq_of_subset hsub (huBt z hz) hdwt]
+  exact gradientWithin_comp_affine M x₀ hdw ((huBt z hz).mono hsub)
+
+/-- **Transfer back** of a Campanato bound from normalized coordinates (GM). Let
+`T z = x₀ + M z` preserve the half space (`⟪M z, ν⟫ = m ⟪z, ν⟫`, `m > 0`, `x₀` on the flat part),
+`‖M‖ ≤ s`, `‖M⁻¹‖ ≤ 1 / l`, `s ρ / l ≤ δ`, and let `F ∈ L²(B_{ρ/l}(0))` agree on the upper half
+with `M† (∇w ∘ T) - q` for a shift `q` (the conormal case uses `q = ⟪G̃(0), ν⟫ ν`, the Dirichlet
+case `q = 0`). Then for every `S ⊆ halfSpace ν`
+
+`∫_{B_ρ(x₀) ∩ S} ‖∇w - (∇w)_{B_ρ(x₀) ∩ S}‖² ≤ s^d l^{-2} ∫_{B_{ρ/l}(0)} ‖F - F_{ρ/l}‖²`.
+
+Proof: `B_ρ(x₀) ∩ S ⊆ T(B_{ρ/l}(0)) ∩ halfSpace ν`, the mean minimizes, change variables
+(`T⁻¹ (halfSpace ν) = halfSpace ν`), on the upper half `∇w ∘ T - c = M^{-†} (F - F_{ρ/l})` with
+`c = M^{-†} (F_{ρ/l} + q)`, and enlarge `B_{ρ/l} ∩ halfSpace ν` to `B_{ρ/l}`. -/
+theorem flat_decay_transfer {ν x₀ : E} {δ s l ρ : ℝ} {w : E → ℝ} (hν : ‖ν‖ = 1)
+    (hx₀ : ⟪x₀, ν⟫ = 0) (hδ : 0 < δ) (hw : ContDiffOn ℝ 1 w (halfBall ν x₀ δ))
+    {M : E ≃L[ℝ] E} {m : ℝ} (hm : 0 < m) (hMν : ∀ z, ⟪M z, ν⟫ = m * ⟪z, ν⟫)
+    (hs : 0 < s) (hl : 0 < l) (hMn : ‖(M : E →L[ℝ] E)‖ ≤ s)
+    (hMn' : ‖(M.symm : E →L[ℝ] E)‖ ≤ 1 / l) (hρδ : s * (ρ / l) ≤ δ)
+    (q : E) {F : E → E} (hFL : MemLp F 2 (volume.restrict (ball 0 (ρ / l))))
+    (hF : ∀ z ∈ ball (0 : E) (ρ / l) ∩ halfSpace ν,
+      F z = ContinuousLinearMap.adjoint (M : E →L[ℝ] E)
+        (gradientWithin w (halfBall ν x₀ δ) (x₀ + M z)) - q)
+    {S : Set E} (hS : S ⊆ halfSpace ν) :
+    ∫ y in ball x₀ ρ ∩ S, ‖gradientWithin w (halfBall ν x₀ δ) y -
+        ⨍ z in ball x₀ ρ ∩ S, gradientWithin w (halfBall ν x₀ δ) z‖ ^ 2 ≤
+      s ^ finrank ℝ E * ((1 / l) ^ 2 *
+        ∫ z in ball 0 (ρ / l), ‖F z - ⨍ z' in ball 0 (ρ / l), F z'‖ ^ 2) := by
+  set ρt := ρ / l with hρt
+  set T : E → E := fun z ↦ x₀ + M z with hT
+  set adjM := ContinuousLinearMap.adjoint (M : E →L[ℝ] E) with hadjMdef
+  set adjMi := ContinuousLinearMap.adjoint (M.symm : E →L[ℝ] E) with hadjMidef
+  have hadjMi : ‖adjMi‖ ≤ 1 / l := by
+    rw [show ‖adjMi‖ = ‖(M.symm : E →L[ℝ] E)‖ from LinearIsometryEquiv.norm_map _ _]
+    exact hMn'
+  have hinv : ∀ v, adjMi (adjM v) = v := fun v ↦ by
+    rw [← ContinuousLinearMap.comp_apply, adjoint_symm_comp_adjoint, one_apply_eq_self]
+  have hMz : ∀ z, ‖M z‖ ≤ s * ‖z‖ := fun z ↦
+    ((M : E →L[ℝ] E).le_opNorm z).trans (mul_le_mul_of_nonneg_right hMn (norm_nonneg _))
+  have hdistT : ∀ z, dist (T z) x₀ ≤ s * dist z 0 := fun z ↦ by
+    rw [dist_eq_norm, dist_zero_right, hT]
+    simp only [add_sub_cancel_left]
+    exact hMz z
+  set gW := gradientWithin w (halfBall ν x₀ δ) with hgW
+  set ct := ⨍ z in ball 0 ρt, F z with hct
+  set c := adjMi (ct + q) with hc
+  have hxδ : -δ < ⟪x₀, ν⟫ := by rw [hx₀]; linarith
+  have hgWc : ContinuousOn gW (halfBall ν x₀ δ) :=
+    continuousOn_gradientWithin_halfBall hν hδ hxδ hw
+  have hBδc : IsCompact (halfBall ν x₀ δ) := isCompact_halfBall ν x₀ δ
+  have hgi : IntegrableOn gW (halfBall ν x₀ δ) := ContinuousOn.integrableOn_compact hBδc hgWc
+  have hgi2 : IntegrableOn (fun y ↦ ‖gW y‖ ^ 2) (halfBall ν x₀ δ) :=
+    ContinuousOn.integrableOn_compact hBδc (hgWc.norm.pow 2)
+  have hgc : IntegrableOn (fun y ↦ ‖gW y - c‖ ^ 2) (halfBall ν x₀ δ) :=
+    ContinuousOn.integrableOn_compact hBδc ((hgWc.sub continuousOn_const).norm.pow 2)
+  have hTBρ : T '' ball 0 ρt ∩ halfSpace ν ⊆ halfBall ν x₀ δ := by
+    rintro _ ⟨⟨z, hz, rfl⟩, hzH⟩
+    refine ⟨?_, hzH⟩
+    rw [mem_closedBall]
+    rw [mem_ball] at hz
+    calc dist (T z) x₀ ≤ s * dist z 0 := hdistT z
+      _ ≤ s * ρt := mul_le_mul_of_nonneg_left hz.le hs.le
+      _ ≤ δ := hρδ
+  have hBT : ball x₀ ρ ⊆ T '' ball 0 ρt := by
+    have := ball_subset_image_affine_ball M x₀ (K' := 1 / l) (by positivity)
+      (fun y ↦ ((M.symm : E →L[ℝ] E).le_opNorm y).trans
+        (mul_le_mul_of_nonneg_right hMn' (norm_nonneg _))) 0 ρ
+    rwa [map_zero, add_zero, one_div_mul_eq_div] at this
+  have hsubS : ball x₀ ρ ∩ S ⊆ T '' ball 0 ρt ∩ halfSpace ν := fun y hy ↦ ⟨hBT hy.1, hS hy.2⟩
+  have hsubB : ball x₀ ρ ∩ S ⊆ halfBall ν x₀ δ := hsubS.trans hTBρ
+  -- step 1: the mean minimizes, and monotonicity in the domain
+  have hs1 : ∫ y in ball x₀ ρ ∩ S, ‖gW y - ⨍ z in ball x₀ ρ ∩ S, gW z‖ ^ 2 ≤
+      ∫ y in T '' ball 0 ρt ∩ halfSpace ν, ‖gW y - c‖ ^ 2 := by
+    have hfin : volume (ball x₀ ρ ∩ S) ≠ ⊤ :=
+      ((measure_mono inter_subset_left).trans_lt measure_ball_lt_top).ne
+    refine (setIntegral_norm_sub_setAverage_sq_le hfin (hgi.mono_set hsubB)
+      (hgi2.mono_set hsubB) c).trans ?_
+    exact setIntegral_mono_set (hgc.mono_set hTBρ) (Eventually.of_forall fun _ ↦ sq_nonneg _)
+      hsubS.eventuallySubset
+  -- step 2: change of variables
+  have hTinj : Function.Injective T := fun z z' h ↦ M.injective (add_left_cancel h)
+  have hdet0 : LinearMap.det (M : E →ₗ[ℝ] E) ≠ 0 :=
+    (LinearEquiv.isUnit_det' M.toLinearEquiv).ne_zero
+  have hcov := setIntegral_comp_affine M x₀ (fun y ↦ ‖gW y - c‖ ^ 2)
+    (T '' ball 0 ρt ∩ halfSpace ν)
+  rw [preimage_inter, Set.preimage_image_eq _ hTinj, preimage_affine_halfSpace hm hx₀ hMν]
+    at hcov
+  have hs2 : ∫ y in T '' ball 0 ρt ∩ halfSpace ν, ‖gW y - c‖ ^ 2 =
+      |LinearMap.det (M : E →ₗ[ℝ] E)| *
+        ∫ z in ball 0 ρt ∩ halfSpace ν, ‖gW (x₀ + M z) - c‖ ^ 2 := by
+    rw [hcov, smul_eq_mul, ← mul_assoc, mul_inv_cancel₀ (abs_ne_zero.2 hdet0), one_mul]
+  -- step 3: compare with the reflected field
+  have hpt : ∀ z ∈ ball (0 : E) ρt ∩ halfSpace ν, gW (x₀ + M z) - c = adjMi (F z - ct) := by
+    intro z hz
+    rw [hF z hz, hc, map_sub, map_sub, map_add, hinv]
+    abel
+  have hFi : Integrable (fun z ↦ ‖F z - ct‖ ^ 2) (volume.restrict (ball 0 ρt)) :=
+    integrable_norm_sq (hFL.sub (memLp_const ct))
+  have hmBH : MeasurableSet (ball (0 : E) ρt ∩ halfSpace ν) :=
+    measurableSet_ball.inter (measurableSet_halfSpace ν)
+  have hs3 : ∫ z in ball 0 ρt ∩ halfSpace ν, ‖gW (x₀ + M z) - c‖ ^ 2 ≤
+      (1 / l) ^ 2 * ∫ z in ball 0 ρt, ‖F z - ct‖ ^ 2 := by
+    rw [setIntegral_congr_fun hmBH (g := fun z ↦ ‖adjMi (F z - ct)‖ ^ 2)
+      fun z hz ↦ by simp only [hpt z hz]]
+    calc ∫ z in ball 0 ρt ∩ halfSpace ν, ‖adjMi (F z - ct)‖ ^ 2
+        ≤ ∫ z in ball 0 ρt ∩ halfSpace ν, (1 / l) ^ 2 * ‖F z - ct‖ ^ 2 := by
+          refine integral_mono ?_ ((hFi.const_mul _).mono_measure
+            (Measure.restrict_mono inter_subset_left le_rfl)) fun z ↦ ?_
+          · exact (integrable_norm_sq (adjMi.lipschitzWith.comp_memLp (by simp)
+              (hFL.sub (memLp_const ct)))).mono_measure
+              (Measure.restrict_mono inter_subset_left le_rfl)
+          · calc ‖adjMi (F z - ct)‖ ^ 2 ≤ (‖adjMi‖ * ‖F z - ct‖) ^ 2 :=
+                  pow_le_pow_left₀ (norm_nonneg _) (adjMi.le_opNorm _) 2
+              _ ≤ (1 / l * ‖F z - ct‖) ^ 2 := by gcongr
+              _ = (1 / l) ^ 2 * ‖F z - ct‖ ^ 2 := by ring
+      _ = (1 / l) ^ 2 * ∫ z in ball 0 ρt ∩ halfSpace ν, ‖F z - ct‖ ^ 2 := integral_const_mul _ _
+      _ ≤ (1 / l) ^ 2 * ∫ z in ball 0 ρt, ‖F z - ct‖ ^ 2 :=
+          mul_le_mul_of_nonneg_left (setIntegral_mono_set hFi
+            (Eventually.of_forall fun _ ↦ sq_nonneg _) inter_subset_left.eventuallySubset)
+            (by positivity)
+  have hdet := abs_det_le_pow_of_norm_le hs hMn
+  calc _ ≤ ∫ y in T '' ball 0 ρt ∩ halfSpace ν, ‖gW y - c‖ ^ 2 := hs1
+    _ = |LinearMap.det (M : E →ₗ[ℝ] E)| *
+          ∫ z in ball 0 ρt ∩ halfSpace ν, ‖gW (x₀ + M z) - c‖ ^ 2 := hs2
+    _ ≤ s ^ finrank ℝ E * ((1 / l) ^ 2 * ∫ z in ball 0 ρt, ‖F z - ct‖ ^ 2) := by
+        gcongr
 
 /-- The bracket of `gradCampanato_raw_bound_le` with the shifted constants is controlled by
 `3 P² ((M₀ + M_G)² δ^{-2α} + K_a² (M₀ + M_G)² + K_G² + M_f² δ^{2-2α})`, `P = 1 + 1/l²`. -/
@@ -417,8 +565,6 @@ theorem campanato_decay_at_flat_point {α : ℝ≥0} (hα : 0 < α) (hα1 : α <
   have hadjMi : ‖adjMi‖ ≤ 1 / l := by
     rw [show ‖adjMi‖ = ‖(M.symm : E →L[ℝ] E)‖ from LinearIsometryEquiv.norm_map _ _]
     exact hMn'
-  have hinv : ∀ v, adjMi (adjM v) = v := fun v ↦ by
-    rw [← ContinuousLinearMap.comp_apply, adjoint_symm_comp_adjoint, one_apply_eq_self]
   have hMz : ∀ z, ‖M z‖ ≤ s * ‖z‖ := fun z ↦
     ((M : E →L[ℝ] E).le_opNorm z).trans (mul_le_mul_of_nonneg_right hMn (norm_nonneg _))
   have hdistT : ∀ z, dist (T z) x₀ ≤ s * dist z 0 := fun z ↦ by
@@ -491,16 +637,8 @@ theorem campanato_decay_at_flat_point {α : ℝ≥0} (hα : 0 < α) (hα1 : α <
   have hxR : -R < ⟪(0 : E), ν⟫ := by rw [inner_zero_left]; linarith
   have huBt := uniqueDiffOn_halfBall hν hR0 hxR
   have hgT : ∀ z ∈ Bt, gradientWithin wt Bt z =
-      adjM (gradientWithin w (halfBall ν x₀ δ) (T z)) := fun z hz ↦ by
-    have hsub : Bt ⊆ T ⁻¹' halfBall ν x₀ δ := hTB
-    have hdw : DifferentiableWithinAt ℝ w (halfBall ν x₀ δ) (T z) :=
-      hw.1.differentiableOn one_ne_zero _ (hTB z hz)
-    have hdT : DifferentiableWithinAt ℝ T (T ⁻¹' halfBall ν x₀ δ) z :=
-      ((contDiff_const.add M.contDiff).differentiable one_ne_zero z).differentiableWithinAt
-    have hdwt : DifferentiableWithinAt ℝ wt (T ⁻¹' halfBall ν x₀ δ) z :=
-      hdw.comp z hdT (fun _ h ↦ h)
-    rw [gradientWithin_eq_of_subset hsub (huBt z hz) hdwt]
-    exact gradientWithin_comp_affine M x₀ hdw ((huBt z hz).mono hsub)
+      adjM (gradientWithin w (halfBall ν x₀ δ) (T z)) := fun z hz ↦
+    gradientWithin_comp_affine_halfBall hν hR0 hw.1 hTB hz
   have hN : ∀ z ∈ Bt, ‖gradientWithin wt Bt z‖ ≤ s * M₀ := fun z hz ↦ by
     rw [hgT z hz]
     exact (adjM.le_opNorm _).trans (mul_le_mul hadjM (hM₀ _ (hTB z hz)) (norm_nonneg _) hs.le)
@@ -548,103 +686,25 @@ theorem campanato_decay_at_flat_point {α : ℝ≥0} (hα : 0 < α) (hα1 : α <
     · exact mul_le_mul_of_nonneg_left hY (by
         have := Real.rpow_nonneg hρt0.le b; positivity)
   -- back to the original coordinates
-  set gW := gradientWithin w (halfBall ν x₀ δ) with hgW
-  set ct := ⨍ z in ball 0 ρt, F z with hct
-  set c := adjMi (ct + q) with hc
-  have hxδ : -δ < ⟪x₀, ν⟫ := by rw [hx₀]; linarith
-  have hgWc : ContinuousOn gW (halfBall ν x₀ δ) :=
-    continuousOn_gradientWithin_halfBall hν hδ hxδ hw.1
-  have hBδc : IsCompact (halfBall ν x₀ δ) := isCompact_halfBall ν x₀ δ
-  have hgi : IntegrableOn gW (halfBall ν x₀ δ) := ContinuousOn.integrableOn_compact hBδc hgWc
-  have hgi2 : IntegrableOn (fun y ↦ ‖gW y‖ ^ 2) (halfBall ν x₀ δ) :=
-    ContinuousOn.integrableOn_compact hBδc (hgWc.norm.pow 2)
-  have hgc : IntegrableOn (fun y ↦ ‖gW y - c‖ ^ 2) (halfBall ν x₀ δ) :=
-    ContinuousOn.integrableOn_compact hBδc ((hgWc.sub continuousOn_const).norm.pow 2)
-  have hTBρ : T '' ball 0 ρt ∩ halfSpace ν ⊆ halfBall ν x₀ δ := by
-    rintro _ ⟨⟨z, hz, rfl⟩, hzH⟩
-    refine ⟨?_, hzH⟩
-    rw [mem_closedBall]
-    rw [mem_ball] at hz
-    calc dist (T z) x₀ ≤ s * dist z 0 := hdistT z
-      _ ≤ s * R := mul_le_mul_of_nonneg_left (hz.le.trans hρtR) hs.le
-      _ = δ := by rw [hR]; field_simp
-  have hBT : ball x₀ ρ ⊆ T '' ball 0 ρt := by
-    have := ball_subset_image_affine_ball M x₀ (K' := 1 / l) (by positivity)
-      (fun y ↦ ((M.symm : E →L[ℝ] E).le_opNorm y).trans
-        (mul_le_mul_of_nonneg_right hMn' (norm_nonneg _))) 0 ρ
-    rwa [map_zero, add_zero, one_div_mul_eq_div] at this
-  have hsubS : ball x₀ ρ ∩ S ⊆ T '' ball 0 ρt ∩ halfSpace ν := fun y hy ↦ ⟨hBT hy.1, hS hy.2⟩
-  have hsubB : ball x₀ ρ ∩ S ⊆ halfBall ν x₀ δ := hsubS.trans hTBρ
-  -- step 1: the mean minimizes, and monotonicity in the domain
-  have hs1 : ∫ y in ball x₀ ρ ∩ S, ‖gW y - ⨍ z in ball x₀ ρ ∩ S, gW z‖ ^ 2 ≤
-      ∫ y in T '' ball 0 ρt ∩ halfSpace ν, ‖gW y - c‖ ^ 2 := by
-    have hfin : volume (ball x₀ ρ ∩ S) ≠ ⊤ :=
-      ((measure_mono inter_subset_left).trans_lt measure_ball_lt_top).ne
-    refine (setIntegral_norm_sub_setAverage_sq_le hfin (hgi.mono_set hsubB)
-      (hgi2.mono_set hsubB) c).trans ?_
-    exact setIntegral_mono_set (hgc.mono_set hTBρ) (Eventually.of_forall fun _ ↦ sq_nonneg _)
-      hsubS.eventuallySubset
-  -- step 2: change of variables
-  have hTinj : Function.Injective T := fun z z' h ↦ M.injective (add_left_cancel h)
-  have hdet0 : LinearMap.det (M : E →ₗ[ℝ] E) ≠ 0 :=
-    (LinearEquiv.isUnit_det' M.toLinearEquiv).ne_zero
-  have hcov := setIntegral_comp_affine M x₀ (fun y ↦ ‖gW y - c‖ ^ 2)
-    (T '' ball 0 ρt ∩ halfSpace ν)
-  rw [preimage_inter, Set.preimage_image_eq _ hTinj, preimage_affine_halfSpace hm hx₀ hMν]
-    at hcov
-  have hs2 : ∫ y in T '' ball 0 ρt ∩ halfSpace ν, ‖gW y - c‖ ^ 2 =
-      |LinearMap.det (M : E →ₗ[ℝ] E)| *
-        ∫ z in ball 0 ρt ∩ halfSpace ν, ‖gW (x₀ + M z) - c‖ ^ 2 := by
-    rw [hcov, smul_eq_mul, ← mul_assoc, mul_inv_cancel₀ (abs_ne_zero.2 hdet0), one_mul]
-  -- step 3: compare with the reflected field
-  have hpt : ∀ z ∈ ball (0 : E) ρt ∩ halfSpace ν, gW (x₀ + M z) - c = adjMi (F z - ct) := by
+  have hFeq : ∀ z ∈ ball (0 : E) ρt ∩ halfSpace ν,
+      F z = adjM (gradientWithin w (halfBall ν x₀ δ) (x₀ + M z)) - q := by
     intro z hz
     have hzB : z ∈ Bt := ⟨ball_subset_closedBall (ball_subset_ball hρtR hz.1), hz.2⟩
-    have hFz : F z = adjM (gW (x₀ + M z)) - q := by
-      have h0 : 0 ≤ ⟪z, ν⟫ := hz.2
-      rw [hF]
-      simp only [reflectField, h0, ite_true]
-      rw [gradientWithin_sub_inner q (huBt z hzB) (hwT.1.differentiableOn one_ne_zero z hzB),
-        hgT z hzB]
-    rw [hFz, hc, map_sub, map_sub, map_add, hinv]
-    abel
-  have hFLρ : MemLp F 2 (volume.restrict (ball 0 ρt)) :=
-    hFL.mono_measure (Measure.restrict_mono (ball_subset_ball hρtR) le_rfl)
-  have hFi : Integrable (fun z ↦ ‖F z - ct‖ ^ 2) (volume.restrict (ball 0 ρt)) :=
-    integrable_norm_sq (hFLρ.sub (memLp_const ct))
-  have hmBH : MeasurableSet (ball (0 : E) ρt ∩ halfSpace ν) :=
-    measurableSet_ball.inter (measurableSet_halfSpace ν)
-  have hs3 : ∫ z in ball 0 ρt ∩ halfSpace ν, ‖gW (x₀ + M z) - c‖ ^ 2 ≤
-      (1 / l) ^ 2 * ∫ z in ball 0 ρt, ‖F z - ct‖ ^ 2 := by
-    rw [setIntegral_congr_fun hmBH (g := fun z ↦ ‖adjMi (F z - ct)‖ ^ 2)
-      fun z hz ↦ by simp only [hpt z hz]]
-    calc ∫ z in ball 0 ρt ∩ halfSpace ν, ‖adjMi (F z - ct)‖ ^ 2
-        ≤ ∫ z in ball 0 ρt ∩ halfSpace ν, (1 / l) ^ 2 * ‖F z - ct‖ ^ 2 := by
-          refine integral_mono ?_ ((hFi.const_mul _).mono_measure
-            (Measure.restrict_mono inter_subset_left le_rfl)) fun z ↦ ?_
-          · exact (integrable_norm_sq (adjMi.lipschitzWith.comp_memLp (by simp)
-              (hFLρ.sub (memLp_const ct)))).mono_measure
-              (Measure.restrict_mono inter_subset_left le_rfl)
-          · calc ‖adjMi (F z - ct)‖ ^ 2 ≤ (‖adjMi‖ * ‖F z - ct‖) ^ 2 :=
-                  pow_le_pow_left₀ (norm_nonneg _) (adjMi.le_opNorm _) 2
-              _ ≤ (1 / l * ‖F z - ct‖) ^ 2 := by gcongr
-              _ = (1 / l) ^ 2 * ‖F z - ct‖ ^ 2 := by ring
-      _ = (1 / l) ^ 2 * ∫ z in ball 0 ρt ∩ halfSpace ν, ‖F z - ct‖ ^ 2 := integral_const_mul _ _
-      _ ≤ (1 / l) ^ 2 * ∫ z in ball 0 ρt, ‖F z - ct‖ ^ 2 :=
-          mul_le_mul_of_nonneg_left (setIntegral_mono_set hFi
-            (Eventually.of_forall fun _ ↦ sq_nonneg _) inter_subset_left.eventuallySubset)
-            (by positivity)
-  have hdet := abs_det_le_pow_of_norm_le hs hMn
-  have hψt0 : 0 ≤ ∫ z in ball 0 ρt, ‖F z - ct‖ ^ 2 :=
-    setIntegral_nonneg measurableSet_ball fun _ _ ↦ sq_nonneg _
+    have h0 : 0 ≤ ⟪z, ν⟫ := hz.2
+    rw [hF]
+    simp only [reflectField, h0, ite_true]
+    rw [gradientWithin_sub_inner q (huBt z hzB) (hwT.1.differentiableOn one_ne_zero z hzB),
+      hgT z hzB]
+  have hρtδ : s * ρt ≤ δ := by
+    calc s * ρt ≤ s * R := mul_le_mul_of_nonneg_left hρtR hs.le
+      _ = δ := by rw [hR]; field_simp
+  have htr := flat_decay_transfer hν hx₀ hδ hw.1 hm hMν hs hl hMn hMn' hρtδ q
+    (hFL.mono_measure (Measure.restrict_mono (ball_subset_ball hρtR) le_rfl)) hFeq hS
   have hl2 : l ^ 2 = lam := Real.sq_sqrt hlam.le
   have hρtb : ρt ^ b = ρ ^ b * l ^ (-b) := by
     rw [hρt, Real.div_rpow hρ.le hl.le, Real.rpow_neg hl.le, div_eq_mul_inv]
-  calc _ ≤ ∫ y in T '' ball 0 ρt ∩ halfSpace ν, ‖gW y - c‖ ^ 2 := hs1
-    _ = |LinearMap.det (M : E →ₗ[ℝ] E)| *
-          ∫ z in ball 0 ρt ∩ halfSpace ν, ‖gW (x₀ + M z) - c‖ ^ 2 := hs2
-    _ ≤ s ^ d * ((1 / l) ^ 2 * ∫ z in ball 0 ρt, ‖F z - ct‖ ^ 2) := by
-        gcongr
+  calc _ ≤ s ^ d * ((1 / l) ^ 2 * ∫ z in ball 0 ρt, ‖F z - ⨍ z' in ball 0 ρt, F z'‖ ^ 2) :=
+        htr
     _ ≤ s ^ d * ((1 / l) ^ 2 * (Cd * ρt ^ b * Q * (3 * P ^ 2 * X))) := by
         gcongr
     _ = _ := by

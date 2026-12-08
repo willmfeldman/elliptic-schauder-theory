@@ -1,7 +1,7 @@
 # Comparator Challenges
 
-This directory contains the release comparator workspace `main-results` for the 16 headline
-theorems of `BasicElliptic`, covering the nine targets of `formalization.yaml`. A single workspace
+This directory contains the release comparator workspace `main-results` for 21 headline
+theorems of `BasicElliptic`, covering twelve targets of `formalization.yaml`. A single workspace
 holds every challenge statement, since Comparator's cost is mostly per workspace (it exports and
 replays the solution's whole import closure).
 
@@ -28,8 +28,10 @@ and the library's declaration order, one part per library file:
 | half spaces | `Basic/HalfSpace.lean` | `halfSpace`, `openHalfSpace`, `flatPart`, `halfBall`, `reflect`, `fold`, `evenExt`, `oddExt`, `reflectField`, `reflectCoeff` |
 | Hölder spaces | `Defs/Holder.lean` | `eHolderSeminormOn`, `holderSeminormOn`, `ContDiffHolderOn`, `regionOsc` |
 | ellipticity | `Defs/Elliptic.lean` | `IsUniformlyElliptic`, `IsSymmetricOn` |
-| divergence form | `Defs/Div.lean` | `IsTestFn`, `divergence`, `Div.IsWeakEqOn`, `Div.IsWeakSolWithin`, `Div.IsWeakSolOn`, `Div.IsConormalSolOn`, `Div.IsWeakSolOnField`, `Div.IsQuasilinearConormalSolOn` |
+| divergence form | `Defs/Div.lean` | `IsTestFn`, `divergence`, `Div.IsWeakEqOn`, `Div.IsWeakSolWithin`, `Div.IsWeakSolOn`, `Div.IsConormalSolOn`, `Div.IsDirichletSolWithin`, `Div.IsDirichletSolOn`, `Div.IsWeakSolOnField`, `Div.IsQuasilinearConormalSolOn` |
 | nondivergence form | `Defs/Nondiv.lean` | `Nondiv.op`, `Nondiv.IsSolOn`, `Nondiv.HasConormalBC`, `Nondiv.HasDirichletBC` |
+| graph domains | `Defs/Graph.lean` | `Graph.proj`, `Graph.projL`, `Graph.height`, `Graph.supergraph`, `Graph.graph`, `Graph.foot`, `Div.IsGraphDirichletSolOn` |
+| exterior sphere | `Harmonic/DirichletExterior.lean` | `UniformExteriorSphereOn` (only this definition; harmonicity is Mathlib's `HarmonicOnNhd`) |
 
 The workspace restates only the parts its statements need. Each part drops the library file's
 theorems and imports the same Mathlib modules as the library file; the workspace also imports the
@@ -46,7 +48,8 @@ test functions with compact support), and a referee should read them: the challe
 theorems for exactly these definitions. Points to note:
 
 - Weak solutions in divergence form are classical-regularity functions: `w ∈ C¹` on the region
-  (derivatives within the region) satisfying the weak identity against `C¹_c` test functions. The
+  (derivatives within the region) satisfying the weak identity against `C¹_c` test functions (for
+  the Dirichlet notion, against those vanishing on the boundary portion, with `w = g` there). The
   theorems are therefore regularity statements for `C¹` weak solutions, not for `H¹` weak
   solutions; no Sobolev spaces are used.
 - The weak identity `∫ ⟪a ∇w, ∇φ⟫ = ∫ ⟪G, ∇φ⟫ + ∫ f φ` is the weak form of
@@ -69,12 +72,18 @@ theorems for exactly these definitions. Points to note:
 | | `campanato-characterization` | Campanato's characterization of Hölder continuity on closed half balls (Campanato 1963; Giaquinta–Martinazzi) | `holderOnWith_of_campanato` |
 | | `nondiv-interior-schauder` | interior Schauder regularity and the scaled estimate, nondivergence form (Gilbarg–Trudinger) | `Nondiv.contDiffHolderOn_two_of_isSolution`, `Nondiv.schauder_ball_estimate` |
 | | `nondiv-boundary-schauder` | flat-boundary Schauder regularity, nondivergence form, under the conormal-compatible condition or the Dirichlet condition (Gilbarg–Trudinger, flat case) | `Nondiv.schauder_halfBall_conormal`, `Nondiv.schauder_halfBall_dirichlet` |
+| | `div-dirichlet-c1alpha` | Dirichlet flat-boundary `C^{1,α}` regularity and the scaled estimate, divergence form, `a` not necessarily symmetric, `C¹` up to the boundary (Giaquinta–Martinazzi; Gilbarg–Trudinger Thm 8.33) | `Div.contDiffHolderOn_one_halfBall_of_isDirichletSolution`, `Div.c1Holder_halfBall_dirichlet_estimate` |
+| | `div-graph-dirichlet-c1alpha` | Dirichlet `C^{1,α}` regularity and scaled estimate up to a `C^{1,α}` graph portion, divergence form, by boundary flattening, `C¹` up to the graph (Gilbarg–Trudinger Cor. 8.36 shape) | `Div.c1Holder_graph_dirichlet` |
+| | `div-dirichlet-strong-weak` | strong solutions of the linear Dirichlet problem on a half ball are Dirichlet weak solutions | `Div.isDirichletSolOn_of_strong` |
+| | `harmonic-graph-c1alpha` | boundary `C^{1,α}` regularity and estimate for harmonic functions above a `C^{1,α}` graph, and the Dirichlet problem under a uniform exterior sphere condition with `C^{1,α}` regularity at graph portions (Gilbarg–Trudinger §2.8, Cor. 8.36) | `Graph.harmonic_c1Holder_graph`, `Graph.harmonic_dirichlet_graph` |
 | | `polynomial-approximation-bridge` | uniform pointwise second-order polynomial approximation on a bounded convex set with nonempty interior gives `C^{2,α}`, with `Du = P1` | `contDiffHolderOn_two_of_polyApprox` |
 
 A Comparator failure names the theorem that failed in its log.
 
-These are the 16 headline theorems of the README and `scripts/check_axioms.lean`. The statements
-are spelled out in full in each `Challenge.lean`; they do not refer to the library's `…Statement`
+These are 22 of the 25 headline theorems of the README and `scripts/check_axioms.lean`; the graph strong ⇒ weak
+bridges (`Div.isGraphDirichletSolOn_of_strong`, `Div.isGraphDirichletSolOn_one_of_harmonic`) and
+`exists_harmonic_of_uniformExteriorSphere` are listed in `formalization.yaml` as related declarations only. The
+statements are spelled out in full in each `Challenge.lean`; they do not refer to the library's `…Statement`
 definitions. There are no model-case or non-vacuity challenges (for example, a concrete solution to
 which a headline theorem applies).
 
@@ -140,7 +149,7 @@ comparator workflow.
 **Status.**
 - Both build-challenges modes are green locally.
 - `fingerprint-challenges.sh` reports the workspace IDENTICAL.
-- `check-challenges.sh` reports exactly the three permitted axioms for all 16 solution theorems.
+- `check-challenges.sh` reports exactly the three permitted axioms for all 21 solution theorems.
 - Each release is checked by a comparator run on the public commit, and its attestation is
   attached to the GitHub release.
 

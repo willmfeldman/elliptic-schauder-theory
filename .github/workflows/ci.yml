@@ -9,7 +9,7 @@ permissions:
   contents: read
 
 # CI: builds the library with warnings as errors, then runs the release gate: no sorries
-# (`check_integrity.py` on the sources and the build log), the axioms of the 16 headline theorems
+# (`check_integrity.py` on the sources and the build log), the axioms of the headline theorems
 # (`scripts/check_axioms.lean`), the theorem manifest (`check-formalization-manifest.rb`), the
 # statement notation check, and elaboration of the comparator challenge workspaces (`challenges/`).
 jobs:
@@ -48,7 +48,7 @@ jobs:
           find BasicElliptic -type f -name '*.lean' -exec wc -l {} + | \
             awk '$2 != "total" && $1 >= 1000 { print; bad = 1 } END { exit bad }'
           test "$(wc -l < BasicElliptic.lean)" -lt 1000
-      # `#print axioms` of the 16 headline theorems is exactly [propext, Classical.choice,
+      # `#print axioms` of the headline theorems is exactly [propext, Classical.choice,
       # Quot.sound] (`#guard_msgs`), and every name in formalization.yaml resolves with these axioms.
       - name: Axioms and theorem manifest
         run: |

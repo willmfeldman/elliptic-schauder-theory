@@ -23,7 +23,9 @@
     "BasicElliptic.challenge_c1Holder_graph_dirichlet",
     "BasicElliptic.challenge_isDirichletSolOn_of_strong",
     "BasicElliptic.challenge_harmonic_c1Holder_graph",
-    "BasicElliptic.challenge_harmonic_dirichlet_graph"
+    "BasicElliptic.challenge_harmonic_dirichlet_graph",
+    "BasicElliptic.challenge_harnack_ball",
+    "BasicElliptic.challenge_conormal_harnack_halfBall"
   ],
   "permitted_axioms": [
     "propext",

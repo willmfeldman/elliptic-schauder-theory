@@ -37,8 +37,8 @@ Projects originally licensed under the Apache License, Version 2.0
   LeanPool/EllipticPDE               https://github.com/alejandro-soto-franco/EllipticPDE
 ```
 
-Code adapted from the author's own Apache-2.0 projects (elliptic-bernoulli-foundations, parabolic-basic-theory,
-viscosity-solution-theory) is credited in the `## Provenance` sections of the files concerned and in the README. Files
+Code adapted from the author's own Apache-2.0 projects (elliptic-bernoulli-foundations, gmt-foundations,
+parabolic-basic-theory, viscosity-solution-theory) is credited in the `## Provenance` sections of the files concerned and in the README. Files
 that cite other projects only as design references contain no code from them.
 
 Lake dependencies are used as ordinary libraries and are not redistributed here: Mathlib (Apache-2.0) and

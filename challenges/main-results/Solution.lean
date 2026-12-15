@@ -14,11 +14,13 @@ public import BasicElliptic.Div.Dirichlet.Main
 public import BasicElliptic.Div.Dirichlet.StrongToWeak
 public import BasicElliptic.Harmonic.Graph.Main
 public import BasicElliptic.Div.Graph.Main
+public import BasicElliptic.Div.Harnack.Main
+public import BasicElliptic.Div.Harnack.Conormal
 
 /-!
 # Solution: the headline theorems (divergence and nondivergence form)
 
-Discharges the challenge statements by the library theorems `Div.contDiffHolderOn_one_of_isWeakSolution E`, `Div.c1Holder_ball_estimate E`, `Div.contDiffHolderOn_one_halfBall_of_isConormalSolution E`, `Div.c1Holder_halfBall_estimate E`, `Div.isConormalSolOn_of_strong E`, `Div.isQuasilinearConormalSolOn_of_strong E`, `Div.IsConormalSolOn.evenReflect E`, `Div.contDiffHolderOn_two_halfBall_of_c1Holder_coeff E`, `fun k ↦ Div.contDiffOn_halfBall_of_quasilinear_conormal E k`, `Div.quasilinear_conormal_estimate E`, `holderOnWith_of_campanato (E := E) V`, `Nondiv.contDiffHolderOn_two_of_isSolution E`, `Nondiv.schauder_ball_estimate E`, `Nondiv.schauder_halfBall_conormal E`, `Nondiv.schauder_halfBall_dirichlet E`, `contDiffHolderOn_two_of_polyApprox E`, `Div.contDiffHolderOn_one_halfBall_of_isDirichletSolution E`, `Div.c1Holder_halfBall_dirichlet_estimate E`, `Div.isDirichletSolOn_of_strong E`, `Graph.harmonic_c1Holder_graph`, `Graph.harmonic_dirichlet_graph`, `Div.c1Holder_graph_dirichlet E`, whose types are the
+Discharges the challenge statements by the library theorems `Div.contDiffHolderOn_one_of_isWeakSolution E`, `Div.c1Holder_ball_estimate E`, `Div.contDiffHolderOn_one_halfBall_of_isConormalSolution E`, `Div.c1Holder_halfBall_estimate E`, `Div.isConormalSolOn_of_strong E`, `Div.isQuasilinearConormalSolOn_of_strong E`, `Div.IsConormalSolOn.evenReflect E`, `Div.contDiffHolderOn_two_halfBall_of_c1Holder_coeff E`, `fun k ↦ Div.contDiffOn_halfBall_of_quasilinear_conormal E k`, `Div.quasilinear_conormal_estimate E`, `holderOnWith_of_campanato (E := E) V`, `Nondiv.contDiffHolderOn_two_of_isSolution E`, `Nondiv.schauder_ball_estimate E`, `Nondiv.schauder_halfBall_conormal E`, `Nondiv.schauder_halfBall_dirichlet E`, `contDiffHolderOn_two_of_polyApprox E`, `Div.contDiffHolderOn_one_halfBall_of_isDirichletSolution E`, `Div.c1Holder_halfBall_dirichlet_estimate E`, `Div.isDirichletSolOn_of_strong E`, `Graph.harmonic_c1Holder_graph`, `Graph.harmonic_dirichlet_graph`, `Div.c1Holder_graph_dirichlet E`, `Div.harnack_ball E`, `Div.conormal_harnack_halfBall E`, whose types are the
 library's `…Statement` definitions (the two `Graph.` theorems have no `…Statement` form and are stated
 in full in the library); the statements below are their unfolded forms.
 
@@ -517,5 +519,50 @@ theorem challenge_c1Holder_graph_dirichlet
         C * (regionOsc w (closure (Graph.supergraph e γ) ∩ ball x r) +
           r ^ (1 + (α : ℝ)) * (KG + Kg) + r * (MG + Mg) + r ^ 2 * Mf) :=
   Div.c1Holder_graph_dirichlet E
+
+/-- Challenge: **Moser's Harnack inequality** (Moser 1961; Gilbarg–Trudinger Thm 8.20 with the
+structure condition (8.85) and `d = 0`). A nonnegative Lipschitz weak solution of
+`-div (a ∇w + w b) = ⟪c, ∇w⟫` on `B_{4R}(z)`, with `a` measurable and uniformly elliptic (not
+necessarily symmetric) and `b`, `c` measurable with `|b|, |c| ≤ ν / R`, satisfies `w x ≤ C w x'`
+for `x, x' ∈ B_R(z)`, with `C` depending only on `finrank ℝ E`, `lam`, `Λ` and `ν`. Here `F` is
+the gradient of `w` almost everywhere; the Lipschitz and boundedness hypotheses are qualitative. -/
+theorem challenge_harnack_ball
+    (E : Type*) [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E]
+    [MeasurableSpace E] [BorelSpace E] :
+    2 ≤ Module.finrank ℝ E → ∀ {lam Λ ν : ℝ}, 0 < lam → lam ≤ Λ → 0 ≤ ν →
+      ∃ C : ℝ, 1 ≤ C ∧
+        ∀ (z : E) (R : ℝ) (a : E → E →L[ℝ] E) (b c F : E → E) (w : E → ℝ),
+        0 < R →
+        AEStronglyMeasurable a (volume.restrict (ball z (4 * R))) →
+        IsUniformlyElliptic lam Λ a (ball z (4 * R)) →
+        AEStronglyMeasurable b (volume.restrict (ball z (4 * R))) →
+        AEStronglyMeasurable c (volume.restrict (ball z (4 * R))) →
+        (∀ y ∈ ball z (4 * R), ‖b y‖ ≤ ν / R ∧ ‖c y‖ ≤ ν / R) →
+        (∃ K, LipschitzOnWith K w (ball z (4 * R))) →
+        (∀ y ∈ ball z (4 * R), 0 ≤ w y) →
+        AEStronglyMeasurable F (volume.restrict (ball z (4 * R))) →
+        (∃ MF : ℝ, ∀ y ∈ ball z (4 * R), ‖F y‖ ≤ MF) →
+        Div.IsWeakSolOnField a (fun y ↦ -(w y • b y)) (fun y ↦ ⟪c y, F y⟫) (ball z (4 * R)) w F →
+        ∀ x ∈ ball z R, ∀ x' ∈ ball z R, w x ≤ C * w x' :=
+  Div.harnack_ball E
+
+/-- Challenge: **Harnack's inequality for the conormal problem on a half ball.** A nonnegative
+conormal weak solution `w ∈ C¹` of `-div (a ∇w) = 0` on the closed half ball `halfBall ν z (8R)`
+(centre on the flat part, tests not vanishing on it), with `a` measurable and uniformly elliptic
+(not necessarily symmetric), satisfies `w x ≤ C w x'` for `x, x' ∈ halfBall ν z R`, with `C`
+depending only on `finrank ℝ E`, `lam` and `Λ`. -/
+theorem challenge_conormal_harnack_halfBall
+    (E : Type*) [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E]
+    [MeasurableSpace E] [BorelSpace E] :
+    2 ≤ Module.finrank ℝ E → ∀ {lam Λ : ℝ}, 0 < lam → lam ≤ Λ →
+      ∃ C : ℝ, 1 ≤ C ∧
+        ∀ (ν z : E) (R : ℝ) (a : E → E →L[ℝ] E) (w : E → ℝ),
+        ‖ν‖ = 1 → ⟪z, ν⟫ = 0 → 0 < R →
+        AEStronglyMeasurable a (volume.restrict (halfBall ν z (8 * R))) →
+        IsUniformlyElliptic lam Λ a (halfBall ν z (8 * R)) →
+        (∀ y ∈ halfBall ν z (8 * R), 0 ≤ w y) →
+        Div.IsConormalSolOn ν a 0 0 z (8 * R) w →
+        ∀ x ∈ halfBall ν z R, ∀ x' ∈ halfBall ν z R, w x ≤ C * w x' :=
+  Div.conormal_harnack_halfBall E
 
 end BasicElliptic

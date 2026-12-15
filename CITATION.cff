@@ -1,8 +1,8 @@
 cff-version: 1.2.0
 message: "If you use this Lean formalization, please cite it using this metadata."
 title: "elliptic-schauder-theory: Hölder spaces and flat-boundary Schauder theory in Lean"
-version: "0.3.0"
-date-released: "2026-12-08"
+version: "0.4.0"
+date-released: "2026-12-15"
 license: "Apache-2.0"
 repository-code: "https://github.com/willmfeldman/elliptic-schauder-theory"
 authors:
@@ -18,7 +18,9 @@ abstract: >-
   with constants uniform in the structure bounds; the divergence-form Dirichlet problem, with
   C^{1,α} regularity and scaled estimates on flat boundaries and up to C^{1,α} graph boundaries
   (by flattening); and boundary C^{1,α} regularity for harmonic functions above C^{1,α} graphs,
-  with the Dirichlet problem under a uniform exterior sphere condition.
+  with the Dirichlet problem under a uniform exterior sphere condition; and Moser's Harnack
+  inequality for nonnegative weak solutions of divergence-form equations with bounded measurable
+  coefficients, with its conormal half-ball form.
 keywords:
   - Lean
   - Mathlib
@@ -27,6 +29,7 @@ keywords:
   - Schauder estimates
   - Campanato spaces
   - Hölder spaces
+  - Harnack inequality
 references:
   - type: article
     authors:
@@ -129,3 +132,25 @@ references:
     publisher:
       name: "American Mathematical Society"
     year: 2010
+  - type: article
+    authors:
+      - family-names: Moser
+        given-names: "Jürgen"
+    title: "On Harnack's theorem for elliptic differential equations"
+    journal: "Communications on Pure and Applied Mathematics"
+    volume: "14"
+    start: 577
+    end: 591
+    year: 1961
+  - type: article
+    authors:
+      - family-names: Bombieri
+        given-names: Enrico
+      - family-names: Giusti
+        given-names: Enrico
+    title: "Harnack's inequality for elliptic differential equations on minimal surfaces"
+    journal: "Inventiones Mathematicae"
+    volume: "15"
+    start: 24
+    end: 46
+    year: 1972

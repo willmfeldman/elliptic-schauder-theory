@@ -15,7 +15,8 @@ elaboration unless `#print axioms` reports exactly `propext`, `Classical.choice`
 `Quot.sound` (in particular no `sorryAx` and no extra axiom); whitespace is compared laxly
 because the message is line-wrapped by the pretty printer. The list is the README headline
 table, followed by the uniform third-order estimate (README, "Further result") and the Dirichlet
-and graph-boundary results (README, "Dirichlet problems and `C^{1,α}` graph boundaries");
+and graph-boundary results (README, "Dirichlet problems and `C^{1,α}` graph boundaries"), then the
+two Harnack inequalities;
 `formalization.yaml` lists the same names and `scripts/check-formalization-manifest.rb` checks
 them independently.
 -/
@@ -201,3 +202,17 @@ info: 'BasicElliptic.exists_harmonic_of_uniformExteriorSphere'
 -/
 #guard_msgs (whitespace := lax) in
 #print axioms BasicElliptic.exists_harmonic_of_uniformExteriorSphere
+
+/--
+info: 'BasicElliptic.Div.harnack_ball'
+  depends on axioms: [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs (whitespace := lax) in
+#print axioms BasicElliptic.Div.harnack_ball
+
+/--
+info: 'BasicElliptic.Div.conormal_harnack_halfBall'
+  depends on axioms: [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs (whitespace := lax) in
+#print axioms BasicElliptic.Div.conormal_harnack_halfBall

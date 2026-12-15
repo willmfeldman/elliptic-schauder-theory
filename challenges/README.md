@@ -1,7 +1,7 @@
 # Comparator Challenges
 
-This directory contains the release comparator workspace `main-results` for 21 headline
-theorems of `BasicElliptic`, covering twelve targets of `formalization.yaml`. A single workspace
+This directory contains the release comparator workspace `main-results` for 24 headline
+theorems of `BasicElliptic`, covering fifteen targets of `formalization.yaml`. A single workspace
 holds every challenge statement, since Comparator's cost is mostly per workspace (it exports and
 replays the solution's whole import closure).
 
@@ -76,11 +76,13 @@ theorems for exactly these definitions. Points to note:
 | | `div-graph-dirichlet-c1alpha` | Dirichlet `C^{1,α}` regularity and scaled estimate up to a `C^{1,α}` graph portion, divergence form, by boundary flattening, `C¹` up to the graph (Gilbarg–Trudinger Cor. 8.36 shape) | `Div.c1Holder_graph_dirichlet` |
 | | `div-dirichlet-strong-weak` | strong solutions of the linear Dirichlet problem on a half ball are Dirichlet weak solutions | `Div.isDirichletSolOn_of_strong` |
 | | `harmonic-graph-c1alpha` | boundary `C^{1,α}` regularity and estimate for harmonic functions above a `C^{1,α}` graph, and the Dirichlet problem under a uniform exterior sphere condition with `C^{1,α}` regularity at graph portions (Gilbarg–Trudinger §2.8, Cor. 8.36) | `Graph.harmonic_c1Holder_graph`, `Graph.harmonic_dirichlet_graph` |
+| | `div-harnack` | Moser's Harnack inequality for nonnegative Lipschitz weak solutions of `-div (a ∇w + w b) = ⟪c, ∇w⟫` with bounded measurable coefficients (Gilbarg–Trudinger Thm 8.20) | `Div.harnack_ball` |
+| | `div-conormal-harnack` | Harnack's inequality for nonnegative conormal weak solutions of `-div (a ∇w) = 0` on a half ball, `a` measurable and not necessarily symmetric | `Div.conormal_harnack_halfBall` |
 | | `polynomial-approximation-bridge` | uniform pointwise second-order polynomial approximation on a bounded convex set with nonempty interior gives `C^{2,α}`, with `Du = P1` | `contDiffHolderOn_two_of_polyApprox` |
 
 A Comparator failure names the theorem that failed in its log.
 
-These are 22 of the 25 headline theorems of the README and `scripts/check_axioms.lean`; the graph strong ⇒ weak
+These are 24 of the 27 headline theorems of the README and `scripts/check_axioms.lean`; the graph strong ⇒ weak
 bridges (`Div.isGraphDirichletSolOn_of_strong`, `Div.isGraphDirichletSolOn_one_of_harmonic`) and
 `exists_harmonic_of_uniformExteriorSphere` are listed in `formalization.yaml` as related declarations only. The
 statements are spelled out in full in each `Challenge.lean`; they do not refer to the library's `…Statement`
@@ -149,7 +151,7 @@ comparator workflow.
 **Status.**
 - Both build-challenges modes are green locally.
 - `fingerprint-challenges.sh` reports the workspace IDENTICAL.
-- `check-challenges.sh` reports exactly the three permitted axioms for all 21 solution theorems.
+- `check-challenges.sh` reports exactly the three permitted axioms for all 24 solution theorems.
 - Each release is checked by a comparator run on the public commit, and its attestation is
   attached to the GitHub release.
 

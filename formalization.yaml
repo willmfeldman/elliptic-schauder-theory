@@ -22,7 +22,9 @@ project:
     (conormal-compatible and Dirichlet); the quasilinear conormal problem; divergence-form
     Dirichlet C^{1,α} regularity on flat boundaries; and boundary C^{1,α} regularity for
     harmonic functions above C^{1,α} graphs, with the Dirichlet problem under a uniform
-    exterior sphere condition.
+    exterior sphere condition; and Moser's Harnack inequality for nonnegative weak solutions of
+    divergence-form equations with bounded measurable coefficients, with its conormal half-ball
+    form.
 
 dependencies:
   - name: "mathlib"
@@ -307,6 +309,38 @@ targets:
     challenge_theorems:
       - BasicElliptic.challenge_harmonic_c1Holder_graph
       - BasicElliptic.challenge_harmonic_dirichlet_graph
+
+  - id: div-harnack
+    kind: headline-theorem
+    expected_axioms: [propext, Quot.sound, Classical.choice]
+    title: "Moser's Harnack inequality, divergence form with bounded measurable coefficients"
+    source: "D. Gilbarg, N. S. Trudinger, Elliptic Partial Differential Equations of Second Order, Springer, 2001, Theorem 8.20 (structure condition (8.85), d = 0); J. Moser, On Harnack's theorem for elliptic differential equations, Comm. Pure Appl. Math. 14 (1961); E. Bombieri, E. Giusti, Invent. Math. 15 (1972)"
+    module: BasicElliptic.Div.Harnack.Main
+    declaration: BasicElliptic.Div.harnack_ball
+    informal: >
+      In dimension at least 2, a nonnegative Lipschitz weak solution of -div(a∇w + w b) = ⟪c, ∇w⟫
+      on B_{4R}(z), with a measurable, bounded and uniformly elliptic (not necessarily symmetric)
+      and b, c measurable with |b|, |c| ≤ ν/R, satisfies w(x) ≤ C w(x') for x, x' ∈ B_R(z), with C
+      depending only on the dimension, the ellipticity constants and ν.
+    challenge: challenges/main-results
+    challenge_theorems:
+      - BasicElliptic.challenge_harnack_ball
+
+  - id: div-conormal-harnack
+    kind: headline-theorem
+    expected_axioms: [propext, Quot.sound, Classical.choice]
+    title: "Harnack inequality for the conormal problem on a half ball"
+    source: "Gilbarg–Trudinger Theorem 8.20, applied to the even reflection of the conormal problem"
+    module: BasicElliptic.Div.Harnack.Conormal
+    declaration: BasicElliptic.Div.conormal_harnack_halfBall
+    informal: >
+      In dimension at least 2, a nonnegative conormal weak solution w ∈ C¹ of -div(a∇w) = 0 on the
+      closed half ball of radius 8R centred on the flat part (tests need not vanish there), with a
+      measurable and uniformly elliptic (not necessarily symmetric), satisfies w(x) ≤ C w(x') on the
+      half ball of radius R, with C depending only on the dimension and the ellipticity constants.
+    challenge: challenges/main-results
+    challenge_theorems:
+      - BasicElliptic.challenge_conormal_harnack_halfBall
 
 comparator:
   external_challenges:
